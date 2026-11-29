@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Loader2,
   AlertCircle,
+  ExternalLink,
 } from 'lucide-react';
 import { getDocumentDetail } from '../services/api';
 import ScoreBadge from './ScoreBadge';
@@ -56,6 +57,8 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
 
   if (!docId) return null;
 
+  const rawDocumentUrl = `/api/documents/${encodeURIComponent(docId)}/raw`;
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/75 backdrop-blur-sm"
@@ -88,14 +91,27 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-slate-800 bg-slate-950 p-2 text-slate-400 transition hover:border-slate-700 hover:text-slate-100"
-            aria-label="Cerrar modal"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={rawDocumentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/25 hover:text-white"
+              title="Abrir archivo HTML completo en una pestaña nueva"
+            >
+              <span>Leer completo</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-slate-800 bg-slate-950 p-2 text-slate-400 transition hover:border-slate-700 hover:text-slate-100"
+              aria-label="Cerrar modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -126,10 +142,21 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
 
               {/* Vista previa */}
               <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  <FileText className="h-3.5 w-3.5 text-indigo-400" />
-                  Extracto del Contenido
-                </h3>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <FileText className="h-3.5 w-3.5 text-indigo-400" />
+                    Extracto del Contenido
+                  </h3>
+                  <a
+                    href={rawDocumentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+                  >
+                    <span>Ver HTML completo</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
                 <p className="text-sm leading-relaxed text-slate-300">{doc.content_preview}</p>
               </section>
 

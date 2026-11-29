@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+import re
 from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
 
 from app.core.search_engine import SearchEngine
 from app.models.schemas import (
@@ -20,6 +24,12 @@ def _get_engine(request: Request) -> SearchEngine:
     if engine is None:
         raise HTTPException(status_code=503, detail="Search engine not initialized")
     return engine
+
+
+def _extract_doc_path(doc: object) -> str | None:
+    if isinstance(doc, dict):
+        return doc.get("path")
+    return getattr(doc, "path", None)
 
 
 @router.get("/search", response_model=SearchResponse)
@@ -57,6 +67,47 @@ def get_document_detail(request: Request, doc_id: str) -> DocumentDetailResponse
     if detail is None:
         raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found")
     return detail
+
+
+@router.get("/documents/{doc_id}/raw", response_class=HTMLResponse)
+def get_raw_document(request: Request, doc_id: str) -> HTMLResponse:
+    engine = _get_engine(request)
+    documents = getattr(engine, "documents", {})
+    doc = documents.get(doc_id) if isinstance(documents, dict) else None
+
+    raw_path = _extract_doc_path(doc) if doc is not None else None
+    if raw_path is None:
+        detail = engine.get_document(doc_id)
+        if detail is None:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found")
+        raw_path = detail.path
+
+    html_path = Path(raw_path)
+    if not html_path.is_absolute():
+        html_path = Path("/app") / html_path
+
+    if not html_path.exists():
+        raise HTTPException(status_code=404, detail="Archivo HTML no encontrado en disco")
+
+    html_content = html_path.read_text(encoding="utf-8")
+
+    # Mapear nombres de archivo .html a su doc_id para que los enlaces internos funcionen en la pestaña nueva
+    slug_to_id: dict[str, str] = {}
+    if isinstance(documents, dict):
+        for d_id, d_obj in documents.items():
+            p = _extract_doc_path(d_obj)
+            if p:
+                slug_to_id[Path(p).name] = d_id
+
+    def replace_href(match: re.Match[str]) -> str:
+        href = match.group(1)
+        filename = Path(href).name
+        if filename in slug_to_id:
+            return f'href="/api/documents/{slug_to_id[filename]}/raw"'
+        return match.group(0)
+
+    html_content = re.sub(r'href=["\']([^"\']+\.html)["\']', replace_href, html_content)
+    return HTMLResponse(content=html_content)
 
 
 @router.get("/evaluate", response_model=EvaluationComparisonResponse)
