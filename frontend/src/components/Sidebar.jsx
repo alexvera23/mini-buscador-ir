@@ -22,13 +22,13 @@ export const NAV_ITEMS = [
   },
   {
     id: 'evaluation',
-    label: 'Evaluación Experimental',
+    label: 'Evaluación',
     subtitle: 'P, R, F1 y P@K',
     icon: FlaskConical,
   },
   {
     id: 'stats',
-    label: 'Estadísticas & Convergencia',
+    label: 'Estadísticas',
     subtitle: 'Índice, PageRank & HITS',
     icon: BarChart3,
   },

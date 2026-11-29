@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura en capas, Arquitectura Limpia y Arquitectura Hexagonal</title>
+  <meta name="description" content="Compara la arquitectura tradicional en N capas frente a Puertos y Adaptadores (Hexagonal) y Clean Architecture, destacando la regla de dependencia hacia el dominio. No enseña un framework concreto. Requiere conocer SOLID y servidores backend. Enlaza con monolito modular y pruebas unitarias.">
+  <meta name="keywords" content="arquitectura-hexagonal, clean-architecture, capas, dominio, puertos-adaptadores">
+  <meta name="doc-id" content="D044">
+  <meta name="doc-category-id" content="C06">
+  <meta name="doc-category" content="Arquitectura de software">
+  <meta name="doc-slug" content="arquitectura_capas_limpia_hexagonal">
+</head>
+<body>
+  <article data-doc-id="D044" data-category-id="C06" data-slug="arquitectura_capas_limpia_hexagonal">
+    <header>
+      <h1>Arquitectura en capas, Arquitectura Limpia y Arquitectura Hexagonal</h1>
+      <p>Evolución desde la arquitectura tradicional en N capas hacia Puertos y Adaptadores y Clean Architecture, centrando el diseño en el dominio y la regla de dependencia.</p>
+    </header>
+
+    <section>
+      <h2>Arquitectura tradicional en N capas y sus limitaciones</h2>
+      <p>La forma más habitual de organizar inicialmente un <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidor backend</a> es la <strong>arquitectura en capas horizontales</strong>: una capa de presentación o controladores HTTP recibe las peticiones, delega en una capa de servicios de negocio y esta última invoca una capa de acceso a datos que se comunica con <a href="../04_bases_datos/D027_bases_datos_relacionales_modelo_sql.html">la base de datos</a>.</p>
+      <p>Aunque resulta sencilla de comprender, en la arquitectura en capas clásica las dependencias apuntan hacia abajo: la capa de dominio termina importando directamente modelos del ORM, anotaciones de base de datos o tipos específicos del motor de persistencia. Como consecuencia, la base de datos se convierte en el centro del sistema y probar las reglas de negocio requiere levantar infraestructura real.</p>
+    </section>
+
+    <section>
+      <h2>La regla de dependencia y el dominio en el centro</h2>
+      <p>Para superar este acoplamiento aplicando los <a href="D042_principios_solid_diseno_orientado_objetos.html">principios SOLID</a> (especialmente el Principio de Inversión de Dependencias) y el patrón <a href="D043_patrones_diseno_gof_aplicaciones_web.html">Adapter</a>, surgieron modelos centrados en el negocio:</p>
+      <ul>
+        <li><strong>Arquitectura Hexagonal (Puertos y Adaptadores):</strong> Propuesta por Alistair Cockburn, concibe la aplicación como un núcleo interior aislado del mundo exterior. El núcleo define <strong>Puertos</strong> (interfaces agnósticas de tecnología): <em>puertos primarios o de entrada</em> (casos de uso invocados por controladores REST, GraphQL o CLI) y <em>puertos secundarios o de salida</em> (interfaces de repositorio o mensajería que el dominio necesita). Los <strong>Adaptadores</strong> traducen protocolos externos (Express, PostgreSQL, Redis) hacia esos puertos.</li>
+        <li><strong>Arquitectura Limpia (Clean Architecture):</strong> Sistematizada por Robert C. Martin, organiza el software en anillos concéntricos (Entidades, Casos de Uso, Adaptadores de Interfaz y Frameworks/Drivers) gobernados por una única regla estricta: <strong>las dependencias del código fuente solo pueden apuntar hacia adentro</strong>. Los anillos interiores jamás conocen la existencia de los anillos exteriores.</li>
+      </ul>
+      <pre><code>src/
+├── dominio/
+│   ├── entidades/        # Reglas e invariantes puras del negocio
+│   └── repositorios/     # Puertos de salida (interfaces puras)
+├── aplicacion/
+│   └── casos_uso/        # Orquestación de flujos de negocio
+└── infraestructura/
+    ├── http/             # Adaptadores de entrada (controladores REST)
+    └── persistencia/     # Adaptadores de salida (implementación SQL/ORM)</code></pre>
+    </section>
+
+    <section>
+      <h2>Beneficios reales y criterios de adopción pragmática</h2>
+      <p>Al aislar el núcleo del dominio de detalles tecnológicos, es posible ejecutar cientos de pruebas unitarias de reglas críticas en milisegundos sin base de datos ni red, postergar decisiones sobre proveedores externos o sustituir un motor de almacenamiento con impacto mínimo. Sin embargo, aplicar capas estrictas de mapeo entre DTOs, entidades de dominio y modelos de persistencia añade código repetitivo en aplicaciones puramente informativas (CRUD simples), por lo que su adopción aporta mayor retorno en dominios ricos con reglas de negocio complejas y larga vida útil.</p>
+    </section>
+  </article>
+</body>
+</html>

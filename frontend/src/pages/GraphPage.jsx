@@ -19,7 +19,7 @@ const CATEGORY_COLORS = {
   'Bases de datos': '#f59e0b',
   Herramientas: '#ec4899',
   'APIs y protocolos': '#ec4899',
-  Arquitectura: '#8b5cf6',
+  'Arquitectura de software': '#8b5cf6',
   Ingeniería: '#3b82f6',
   Seguridad: '#ef4444',
   DevOps: '#14b8a6',

@@ -263,14 +263,11 @@ export default function SearchPage({ onOpenDoc }) {
         <div className="relative mx-auto max-w-3xl">
           <div className="mb-5 text-center">
             <h1 className="text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
-              Motor de búsqueda{' '}
               <span className="bg-gradient-to-r from-indigo-400 to-emerald-300 bg-clip-text text-transparent">
+              Motor de búsqueda{' '}
                 de desarrollo web
               </span>
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
-              Explora el corpus combinando relevancia textual y autoridad de enlaces.
-            </p>
           </div>
 
           {/* Barra de búsqueda + ajustes */}

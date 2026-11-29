@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura de software web y atributos de calidad del sistema</title>
+  <meta name="description" content="Sirve como punto de entrada a la categoría Arquitectura de software, definiendo decisiones estructurales tempranas, atributos de calidad (rendimiento, escalabilidad, mantenibilidad, disponibilidad) y gestión de compromisos técnicos. No profundiza en una tecnología única. Requiere experiencia construyendo aplicaciones web completas. Enlaza con SOLID, patrones, arquitectura limpia y microservicios.">
+  <meta name="keywords" content="arquitectura, atributos-calidad, compromisos, diseno, escalabilidad">
+  <meta name="doc-id" content="D041">
+  <meta name="doc-category-id" content="C06">
+  <meta name="doc-category" content="Arquitectura de software">
+  <meta name="doc-slug" content="arquitectura_software_atributos_calidad">
+</head>
+<body>
+  <article data-doc-id="D041" data-category-id="C06" data-slug="arquitectura_software_atributos_calidad">
+    <header>
+      <h1>Arquitectura de software web y atributos de calidad del sistema</h1>
+      <p>Decisiones estructurales fundamentales, atributos de calidad no funcionales, análisis de compromisos técnicos (trade-offs) y mapa de estilos arquitectónicos modernos.</p>
+    </header>
+
+    <section>
+      <h2>¿Qué define realmente a la arquitectura de software?</h2>
+      <p>En la ingeniería de sistemas web modernos, la <strong>arquitectura de software</strong> comprende el conjunto de decisiones estructurales fundamentales sobre cómo se organiza un sistema en componentes, cómo se comunican entre sí, cómo fluyen y persisten los datos y qué restricciones gobiernan su evolución. A diferencia de los detalles de implementación local dentro de una función, las decisiones arquitectónicas son aquellas cuyo costo de reversión resulta elevado una vez que el sistema entra en producción.</p>
+      <p>Mientras los requisitos funcionales describen <em>qué</em> hace el sistema para el usuario (procesar pagos, emitir reportes, autenticar cuentas), la arquitectura se enfoca primordialmente en habilitar los <strong>requisitos no funcionales o atributos de calidad</strong>: cómo se comporta el sistema bajo carga, ante fallos de infraestructura y frente a cambios continuos del negocio.</p>
+    </section>
+
+    <section>
+      <h2>Atributos de calidad esenciales en sistemas web</h2>
+      <p>Todo diseño arquitectónico web se evalúa frente a un conjunto medible de propiedades operativas y estructurales:</p>
+      <ul>
+        <li><strong>Mantenibilidad y evolutividad:</strong> Facilidad con la que distintos equipos pueden comprender, modificar, probar y extender funcionalidades sin introducir regresiones inesperadas en módulos vecinos.</li>
+        <li><strong>Escalabilidad:</strong> Capacidad del sistema para absorber incrementos sostenidos de tráfico concurrente y volumen de datos añadiendo recursos computacionales de forma predecible.</li>
+        <li><strong>Disponibilidad y tolerancia a fallos:</strong> Porcentaje de tiempo en que el servicio permanece operativo y capacidad de aislar fallos parciales (como la caída de una pasarela externa) sin colapsar toda la plataforma.</li>
+        <li><strong>Rendimiento y latencia:</strong> Tiempo de respuesta percibido por el cliente y caudal de operaciones procesadas por segundo (<em>throughput</em>).</li>
+        <li><strong>Seguridad y auditabilidad:</strong> Protección de la confidencialidad e integridad de la información en tránsito y en reposo, alineada con las prácticas de <a href="../08_seguridad/D055_seguridad_web_principios_owasp_top_10.html">seguridad web y OWASP Top 10</a>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>La ley fundamental: gestión de compromisos técnicos (Trade-offs)</h2>
+      <p>En arquitectura de software no existen soluciones universalmente óptimas: toda decisión favorece ciertos atributos de calidad a expensas de otros. Introducir cachés distribuidas acelera la lectura pero añade complejidad de invalidación y eventual inconsistencia; descomponer un sistema en servicios independientes mejora la autonomía de despliegue pero penaliza la latencia de red y las transacciones distribuidas.</p>
+      <p>Por ello, documentar las decisiones importantes mediante <strong>Architecture Decision Records (ADRs)</strong> —registrando el contexto, las alternativas descartadas y las consecuencias asumidas— permite a futuros desarrolladores comprender por qué el sistema tiene su forma actual.</p>
+    </section>
+
+    <section>
+      <h2>Ruta de profundización en diseño y arquitectura</h2>
+      <p>A partir de estos fundamentos, el diseño arquitectónico se articula desde el nivel de código hasta la topología distribuida:</p>
+      <ul>
+        <li>A nivel de diseño interno de clases y módulos, revisa los <a href="D042_principios_solid_diseno_orientado_objetos.html">principios SOLID</a> y los <a href="D043_patrones_diseno_gof_aplicaciones_web.html">patrones de diseño GoF aplicados a la web</a>.</li>
+        <li>Para estructurar las fronteras internas de los <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidores backend</a> y proteger el dominio respecto a <a href="../04_bases_datos/D027_bases_datos_relacionales_modelo_sql.html">las bases de datos</a>, explora <a href="D044_arquitectura_capas_limpia_hexagonal.html">arquitectura en capas, limpia y hexagonal</a>.</li>
+        <li>Para elegir la topología de despliegue y comunicación entre componentes, compara el <a href="D045_monolito_modular_vs_microservicios.html">monolito modular frente a microservicios</a>, la <a href="D046_arquitectura_orientada_eventos_colas.html">arquitectura orientada a eventos con colas</a> y las estrategias de <a href="D047_escalabilidad_balanceo_carga_cache.html">escalabilidad, balanceo de carga y caché</a>.</li>
+      </ul>
+    </section>
+  </article>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escalabilidad web: balanceo de carga, caché distribuida y CDNs</title>
+  <meta name="description" content="Detalla estrategias para absorber crecimiento de tráfico mediante escalado vertical y horizontal, algoritmos de balanceo de carga, patrones de caché (Cache-Aside) y redes de distribución de contenido. No cubre tuning fino de Nginx o Varnish. Requiere conocer HTTP y arquitectura backend. Enlaza con rendimiento y bases de datos.">
+  <meta name="keywords" content="escalabilidad, balanceo-carga, cache, cdn, rendimiento">
+  <meta name="doc-id" content="D047">
+  <meta name="doc-category-id" content="C06">
+  <meta name="doc-category" content="Arquitectura de software">
+  <meta name="doc-slug" content="escalabilidad_balanceo_carga_cache">
+</head>
+<body>
+  <article data-doc-id="D047" data-category-id="C06" data-slug="escalabilidad_balanceo_carga_cache">
+    <header>
+      <h1>Escalabilidad web: balanceo de carga, caché distribuida y CDNs</h1>
+      <p>Escalado vertical frente a horizontal, diseño de servidores sin estado, algoritmos de balanceo de carga, patrones de caché en memoria y redes de distribución de contenido.</p>
+    </header>
+
+    <section>
+      <h2>Escalado vertical frente a escalado horizontal sin estado</h2>
+      <p>Al diseñar un sistema capaz de sostener el crecimiento del negocio dentro de los objetivos de <a href="D041_arquitectura_software_atributos_calidad.html">escalabilidad y disponibilidad arquitectónica</a>, existen dos mecanismos complementarios para ampliar la capacidad de cómputo:</p>
+      <ul>
+        <li><strong>Escalado vertical (Scale Up):</strong> Incrementar la capacidad de CPU, memoria RAM o velocidad de almacenamiento de un único servidor. Es sencillo y no requiere modificar la arquitectura, pero tiene un límite físico y económico duro, además de mantener un punto único de fallo.</li>
+        <li><strong>Escalado horizontal (Scale Out):</strong> Añadir múltiples instancias idénticas de servidores trabajando en paralelo. Para escalar horizontalmente sin fricciones, los <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidores backend</a> deben ser <strong>sin estado (stateless)</strong>: las sesiones de usuario, archivos subidos y estado transaccional no se guardan en el disco o memoria local de una instancia, sino en almacenes compartidos externos como <a href="../04_bases_datos/D027_bases_datos_relacionales_modelo_sql.html">bases de datos</a>, Redis o almacenamiento de objetos.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Balanceo de carga y algoritmos de distribución</h2>
+      <p>Un <strong>balanceador de carga</strong> (como Nginx, HAProxy, Envoy o balanceadores gestionados en la nube) actúa como punto de entrada único distribuyendo las peticiones entrantes entre el grupo de servidores saludables, realizando comprobaciones periódicas de salud (<em>health checks</em>) para retirar automáticamente cualquier instancia degradada:</p>
+      <ul>
+        <li><strong>Round Robin y Weighted Round Robin:</strong> Reparte las solicitudes secuencialmente en rotación uniforme o ponderada según la capacidad de cada servidor.</li>
+        <li><strong>Least Connections (Menos conexiones):</strong> Dirige el tráfico nuevo hacia la instancia que mantiene menos conexiones activas en ese instante, ideal cuando el tiempo de procesamiento varía considerablemente entre peticiones.</li>
+        <li><strong>IP Hash / Consistencia por clave:</strong> Asigna peticiones de un mismo origen o clave hacia un nodo determinista cuando se requiere afinidad de enrutamiento.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Caché distribuida y patrón Cache-Aside</h2>
+      <p>En la mayoría de aplicaciones web, las operaciones de lectura superan ampliamente a las escrituras. Almacenar resultados frecuentes en una caché distribuida en memoria (como Redis o Memcached) reduce drásticamente la carga sobre la base de datos y rebaja la latencia de decenas de milisegundos a menos de un milisegundo.</p>
+      <p>El patrón más utilizado es <strong>Cache-Aside (Lazy Loading)</strong>: la aplicación consulta primero la caché; si existe acierto (<em>cache hit</em>), devuelve el dato inmediatamente; si ocurre un fallo (<em>cache miss</em>), consulta la base de datos, guarda el resultado en caché con un tiempo de vida explícito (<strong>TTL</strong>) y lo retorna al cliente. Para evitar lecturas obsoletas tras modificar un registro, se invalida o actualiza la clave correspondiente en caché.</p>
+    </section>
+
+    <section>
+      <h2>Redes de Distribución de Contenido (CDNs)</h2>
+      <p>Para activos estáticos (imágenes, hojas de estilo, paquetes JavaScript compilados, fuentes y video) e incluso respuestas API cacheables públicamente, una <strong>CDN (Content Delivery Network)</strong> replica el contenido en cientos de servidores perimetrales (<em>edge locations</em>) cercanos geográficamente a los usuarios finales. De este modo se minimiza la latencia física de propagación por fibra óptica, se absorben picos masivos de tráfico antes de que alcancen los servidores de origen y se refuerza la protección perimetral frente a ataques de denegación de servicio.</p>
+    </section>
+  </article>
+</body>
+</html>

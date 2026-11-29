@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura orientada a eventos, colas de mensajes y procesamiento asíncrono</title>
+  <meta name="description" content="Explica el desacoplamiento temporal mediante productores, brokers de mensajería y consumidores, diferenciando colas punto a punto frente a tópicos Pub/Sub y manejo de dead-letter queues. No cubre administración de clusters Kafka. Requiere nociones de backend y APIs. Enlaza con webhooks y escalabilidad.">
+  <meta name="keywords" content="eventos, colas-mensajes, pub-sub, asincronia, brokers">
+  <meta name="doc-id" content="D046">
+  <meta name="doc-category-id" content="C06">
+  <meta name="doc-category" content="Arquitectura de software">
+  <meta name="doc-slug" content="arquitectura_orientada_eventos_colas">
+</head>
+<body>
+  <article data-doc-id="D046" data-category-id="C06" data-slug="arquitectura_orientada_eventos_colas">
+    <header>
+      <h1>Arquitectura orientada a eventos, colas de mensajes y procesamiento asíncrono</h1>
+      <p>Desacoplamiento temporal con brokers de mensajería, modelos punto a punto frente a Pub/Sub, garantías de entrega, idempotencia y Dead-Letter Queues.</p>
+    </header>
+
+    <section>
+      <h2>Desacoplamiento temporal y nivelación de carga</h2>
+      <p>En una comunicación síncrona tradicional, cuando un usuario finaliza una compra en el <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidor backend</a>, si el servidor ejecuta en serie el cobro, la generación del PDF de factura, la actualización de analítica y el envío de correos antes de responder al cliente, la latencia se dispara y cualquier caída temporal del proveedor de correo hace fallar toda la compra.</p>
+      <p>La <strong>arquitectura orientada a eventos (EDA)</strong> y el procesamiento mediante <strong>colas de mensajes</strong> introducen un intermediario persistente (<em>message broker</em> como RabbitMQ, Apache Kafka, Amazon SQS o Redis Streams) que desacopla temporalmente a los <strong>productores</strong> (quienes emiten mensajes o eventos) de los <strong>consumidores o trabajadores (workers)</strong> que los procesan en segundo plano, complementando patrones externos como los <a href="../05_apis_protocolos/D039_webhooks_arquitectura_eventos_asincronos.html">webhooks</a>.</p>
+    </section>
+
+    <section>
+      <h2>Colas punto a punto frente a tópicos Pub/Sub</h2>
+      <p>Los sistemas de mensajería implementan dos topologías fundamentales según cómo se distribuyen los mensajes:</p>
+      <ul>
+        <li><strong>Colas de trabajo punto a punto (Point-to-Point):</strong> Cada mensaje encolado es entregado y procesado por <em>un único</em> consumidor disponible dentro de un grupo de trabajadores. Este patrón resulta ideal para distribuir tareas pesadas (como redimensionar imágenes, generar reportes o enviar notificaciones) y nivelar picos repentinos de tráfico sin saturar los servidores.</li>
+        <li><strong>Publicación/Suscripción (Pub/Sub):</strong> Un productor publica un evento de dominio inmutable (por ejemplo, <code>OrdenPagada</code>) en un tópico o intercambio sin conocer quién lo escuchará. Múltiples servicios suscritos de forma independiente (Facturación, Inventario, Fidelización) reciben una copia del evento y reaccionan ejecutando sus propias reglas de negocio.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Garantías de entrega, idempotencia y Dead-Letter Queues</h2>
+      <p>Operar flujos asíncronos confiables exige diseñar los consumidores asumiendo fallos inevitables de red o reinicios de procesos:</p>
+      <ul>
+        <li><strong>Entrega al menos una vez (At-least-once delivery):</strong> El broker retiene el mensaje hasta recibir un acuse de recibo explícito (<code>ACK</code>) del consumidor. Si el trabajador falla antes de confirmar, el broker reentrega el mensaje a otro consumidor, lo que implica que un mismo mensaje puede recibirse duplicado.</li>
+        <li><strong>Consumidores idempotentes:</strong> Todo consumidor debe verificar un identificador único del mensaje (<code>message_id</code> o <code>event_id</code>) antes de aplicar efectos secundarios, asegurando que procesar el mismo evento dos veces produzca el mismo resultado que procesarlo una sola vez.</li>
+        <li><strong>Colas de mensajes fallidos (Dead-Letter Queues - DLQ):</strong> Cuando un mensaje falla repetidamente tras un número máximo de reintentos (por ejemplo, debido a datos corruptos o un error lógico), el broker lo traslada automáticamente a una cola aislada (DLQ) para evitar bloquear la cola principal y permitir su inspección o reprocesamiento posterior por ingeniería.</li>
+      </ul>
+    </section>
+  </article>
+</body>
+</html>

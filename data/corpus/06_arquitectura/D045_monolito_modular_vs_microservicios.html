@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monolito modular frente a microservicios: criterios de decisión arquitectónica</title>
+  <meta name="description" content="Analiza las ventajas de comenzar con un monolito modular bien delimitado frente a la complejidad distribuida de los microservicios (red, consistencia eventual, observabilidad). No cubre configuración de Kubernetes. Requiere comprender arquitectura en capas y APIs. Enlaza con eventos y contenedores.">
+  <meta name="keywords" content="monolito-modular, microservicios, sistemas-distribuidos, dominio, desacoplamiento">
+  <meta name="doc-id" content="D045">
+  <meta name="doc-category-id" content="C06">
+  <meta name="doc-category" content="Arquitectura de software">
+  <meta name="doc-slug" content="monolito_modular_vs_microservicios">
+</head>
+<body>
+  <article data-doc-id="D045" data-category-id="C06" data-slug="monolito_modular_vs_microservicios">
+    <header>
+      <h1>Monolito modular frente a microservicios: criterios de decisión arquitectónica</h1>
+      <p>Comparación objetiva entre monolitos tradicionales, monolitos modulares y arquitecturas de microservicios, costes de distribución y criterios de evolución progresiva.</p>
+    </header>
+
+    <section>
+      <h2>Superando la falsa dicotomía entre monolito espagueti y microservicios</h2>
+      <p>Uno de los debates más frecuentes en <a href="D041_arquitectura_software_atributos_calidad.html">arquitectura de software</a> consiste en decidir cómo dividir una plataforma en unidades desplegables. Durante años se asoció erróneamente todo monolito con un sistema desordenado ("gran bola de barro") y se promovieron los microservicios como solución universal. En realidad, existen tres topologías diferenciadas:</p>
+      <ul>
+        <li><strong>Monolito tradicional acoplado:</strong> Una única unidad de despliegue donde todos los módulos acceden libremente a las mismas tablas y clases internas sin fronteras definidas.</li>
+        <li><strong>Monolito modular:</strong> Se construye y despliega como una única unidad ejecutable, pero internamente está dividido en módulos de negocio estrictamente encapsulados (siguiendo prácticas de <a href="D044_arquitectura_capas_limpia_hexagonal.html">arquitectura limpia o hexagonal</a>) que solo se comunican a través de interfaces públicas bien definidas y poseen sus propios esquemas de datos lógicos.</li>
+        <li><strong>Microservicios:</strong> Conjunto de servicios autónomos y pequeños desplegados como procesos independientes, cada uno con su propio ciclo de despliegue, pila tecnológica y almacenamiento privado, comunicándose por red mediante APIs como <a href="../05_apis_protocolos/D035_arquitectura_rest_recursos_principios.html">REST</a>, <a href="../05_apis_protocolos/D037_grpc_protobuf_comunicacion_servicios.html">gRPC</a> o eventos asíncronos.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>El impuesto oculto de los sistemas distribuidos</h2>
+      <p>Migrar prematuremente hacia microservicios sustituye llamadas a funciones en memoria —rápidas, tipadas y deterministas— por llamadas a través de la red, introduciendo un conjunto severo de desafíos operativos:</p>
+      <ul>
+        <li><strong>Latencia y fallos parciales:</strong> La red es poco fiable; se vuelven indispensables patrones de resiliencia como <em>timeouts</em>, reintentos con retroceso, <em>circuit breakers</em> y degradación controlada.</li>
+        <li><strong>Pérdida de transacciones ACID globales:</strong> Al tener cada microservicio su propia base de datos privada, las operaciones que abarcan múltiples servicios requieren patrones complejos como <strong>Sagas</strong> y consistencia eventual.</li>
+        <li><strong>Complejidad de infraestructura y observabilidad:</strong> Exige orquestación de contenedores (como <a href="../09_devops/D062_docker_contenedores_virtualizacion_ligera.html">Docker</a> y Kubernetes), descubrimiento de servicios, trazabilidad distribuida (<em>OpenTelemetry</em>) y canalizaciones independientes de despliegue continuo.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>¿Cuándo elegir cada arquitectura?</h2>
+      <p>Para la gran mayoría de productos nuevos y equipos pequeños o medianos, comenzar con un <strong>monolito modular</strong> ofrece la máxima velocidad de desarrollo, refactorización sencilla de fronteras de dominio y bajo costo operativo. Si en el futuro un módulo específico (por ejemplo, procesamiento intensivo de video o motores de recomendación) requiere escalar de forma independiente o ser mantenido por un equipo autónomo distinto, sus fronteras limpias permitirán extraerlo hacia un microservicio con fricción mínima.</p>
+    </section>
+  </article>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Principios SOLID aplicados al diseño de software web mantenible</title>
+  <meta name="description" content="Detalla los cinco principios SOLID (SRP, OCP, LSP, ISP y DIP) con ejemplos prácticos en servicios web modernos para reducir acoplamiento y facilitar pruebas unitarias. No enseña sintaxis básica de clases. Requiere bases de programación orientada a objetos. Enlaza con patrones de diseño y arquitectura hexagonal.">
+  <meta name="keywords" content="solid, diseno, oop, acoplamiento, mantenibilidad">
+  <meta name="doc-id" content="D042">
+  <meta name="doc-category-id" content="C06">
+  <meta name="doc-category" content="Arquitectura de software">
+  <meta name="doc-slug" content="principios_solid_diseno_orientado_objetos">
+</head>
+<body>
+  <article data-doc-id="D042" data-category-id="C06" data-slug="principios_solid_diseno_orientado_objetos">
+    <header>
+      <h1>Principios SOLID aplicados al diseño de software web mantenible</h1>
+      <p>Guía práctica sobre los cinco principios de diseño orientado a objetos y modularización para combatir la rigidez, fragilidad y alto acoplamiento en aplicaciones web.</p>
+    </header>
+
+    <section>
+      <h2>Combatiendo la degradación estructural del código</h2>
+      <p>Conforme una aplicación web crece en funcionalidades, un código sin fronteras claras tiende a desarrollar síntomas clásicos de deterioro arquitectónico: <strong>rigidez</strong> (cada cambio obliga a modificar decenas de archivos), <strong>fragilidad</strong> (alterar un módulo rompe otro aparentemente ajeno) e <strong>inmovilidad</strong> (imposibilidad de reutilizar lógica de negocio sin arrastrar dependencias de transporte o base de datos).</p>
+      <p>Sistematizados por Robert C. Martin, los cinco <strong>principios SOLID</strong> traducen los objetivos de <a href="D041_arquitectura_software_atributos_calidad.html">mantenibilidad y extensibilidad de la arquitectura de software</a> en reglas concretas de diseño de clases, interfaces y módulos.</p>
+    </section>
+
+    <section>
+      <h2>Los cinco principios SOLID en contexto web</h2>
+      <ul>
+        <li><strong>S — Principio de Responsabilidad Única (Single Responsibility Principle - SRP):</strong> Un módulo o clase debe tener una única razón para cambiar, es decir, responder ante un único actor o área funcional. Mezclar en una misma clase la validación de peticiones HTTP, el cálculo de descuentos fiscales, la consulta SQL y el envío de correos electrónicos viola SRP; separar cada responsabilidad en componentes cohesivos facilita su evolución independiente.</li>
+        <li><strong>O — Principio de Abierto/Cerrado (Open/Closed Principle - OCP):</strong> Las entidades de software deben estar abiertas para su extensión, pero cerradas para su modificación. En lugar de editar una cadena creciente de condicionales <code>if/else</code> cada vez que se agrega un nuevo método de pago (tarjeta, transferencia, billetera digital), se define una abstracción común implementada por nuevas clases conectables.</li>
+        <li><strong>L — Principio de Sustitución de Liskov (Liskov Substitution Principle - LSP):</strong> Los subtipos deben poder sustituir a sus tipos base sin alterar el comportamiento esperado del programa ni sorprender al código cliente con excepciones inesperadas o precondiciones más restrictivas.</li>
+        <li><strong>I — Principio de Segregación de Interfaces (Interface Segregation Principle - ISP):</strong> Ningún cliente debe verse obligado a depender de métodos que no utiliza. Es preferible diseñar interfaces pequeñas y específicas (por ejemplo, <code>LecturaInventario</code> y <code>EscrituraInventario</code>) en lugar de interfaces monolíticas sobrecargadas.</li>
+        <li><strong>D — Principio de Inversión de Dependencias (Dependency Inversion Principle - DIP):</strong> Los módulos de alto nivel (reglas de negocio) no deben depender de módulos de bajo nivel (drivers de PostgreSQL, clientes SMTP o SDKs externos); ambos deben depender de abstracciones (interfaces o contratos).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Ejemplo práctico: Inversión de Dependencias en un servicio web</h2>
+      <p>Al aplicar OCP y DIP juntos, la lógica central de negocio permanece completamente aislada de los detalles de infraestructura, permitiendo probarla en milisegundos mediante dobles de prueba en memoria:</p>
+      <pre><code>// Contrato abstracto definido por el dominio (DIP)
+interface NotificadorPago {
+  enviarComprobante(destinatario: string, monto: number): Promise&lt;void&gt;;
+}
+
+// Implementación concreta de infraestructura
+class NotificadorEmailSMTP implements NotificadorPago {
+  async enviarComprobante(destinatario: string, monto: number): Promise&lt;void&gt; {
+    // Lógica de envío vía servidor SMTP
+  }
+}
+
+// Servicio de alto nivel desacoplado de la infraestructura
+class ProcesadorPagos {
+  constructor(private readonly notificador: NotificadorPago) {}
+
+  async completarPago(correoCliente: string, total: number): Promise&lt;void&gt; {
+    if (total &lt;= 0) throw new Error('Monto inválido');
+    await this.notificador.enviarComprobante(correoCliente, total);
+  }
+}</code></pre>
+      <p>Estos principios constituyen la base conceptual sobre la cual operan los <a href="D043_patrones_diseno_gof_aplicaciones_web.html">patrones de diseño GoF</a> y las arquitecturas desacopladas como la <a href="D044_arquitectura_capas_limpia_hexagonal.html">arquitectura limpia y hexagonal</a>.</p>
+    </section>
+  </article>
+</body>
+</html>
