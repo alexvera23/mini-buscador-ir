@@ -89,7 +89,7 @@ export default function MainLayout({ activeTab, onChangeTab, children }) {
             )}
 
             <a
-              href="http://localhost:8000/docs"
+              href={`http://${window.location.hostname}:8000/docs`}
               target="_blank"
               rel="noreferrer"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-300 hover:text-white transition"
