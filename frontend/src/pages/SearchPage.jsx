@@ -87,33 +87,53 @@ function ResultCard({ item, rank, maxPr, onOpen }) {
 
   return (
     <article
-      className={`group relative flex flex-col overflow-hidden rounded-2xl border p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-indigo-950/40 ${
+      className={`lift group relative flex flex-col overflow-hidden rounded-3xl p-5 shadow-[0_8px_30px_rgba(108,79,224,0.10)] transition duration-300 ${
         isTop
-          ? 'border-indigo-500/40 bg-gradient-to-br from-indigo-500/10 via-slate-900 to-slate-900'
-          : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+          ? 'bg-gradient-to-br from-[#8B6DF2] to-[#6C4FE0] text-white'
+          : 'bg-white text-[#1A1A3E] border border-[#D9D0F7]/60'
       }`}
     >
       {/* Cabecera */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`grid h-8 w-8 place-items-center rounded-lg font-mono text-sm font-bold ${
-              isTop ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-300'
+            className={`grid h-8 w-8 place-items-center rounded-xl font-mono text-sm font-bold ${
+              isTop ? 'bg-[#1E1B4B] text-white' : 'bg-[#F5F3FF] text-[#6C4FE0]'
             }`}
           >
             {rank}
           </span>
-          <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              isTop ? 'bg-white/20 text-white' : 'bg-[#D9D0F7]/60 text-[#1E1B4B]'
+            }`}
+          >
             {item.category}
           </span>
-          <span className="font-mono text-[11px] text-slate-500">{item.doc_id}</span>
+          <span
+            className={`font-mono text-[11px] ${
+              isTop ? 'text-white/75' : 'text-[#6B6B80]'
+            }`}
+          >
+            {item.doc_id}
+          </span>
         </div>
 
         <div className="text-right">
-          <div className="font-mono text-xl font-bold leading-none text-emerald-300">
+          <div
+            className={`font-mono text-xl font-bold leading-none ${
+              isTop ? 'text-white' : 'text-[#6C4FE0]'
+            }`}
+          >
             {Number(item.combined_score ?? 0).toFixed(3)}
           </div>
-          <div className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">Score</div>
+          <div
+            className={`mt-1 text-[10px] uppercase tracking-wider ${
+              isTop ? 'text-white/75' : 'text-[#6B6B80]'
+            }`}
+          >
+            Score
+          </div>
         </div>
       </div>
 
@@ -121,10 +141,20 @@ function ResultCard({ item, rank, maxPr, onOpen }) {
       <button
         type="button"
         onClick={() => onOpen(item.doc_id)}
-        className="mt-4 flex items-start gap-1.5 text-left text-lg font-semibold leading-snug text-slate-100 transition group-hover:text-indigo-300"
+        className={`mt-4 flex items-start gap-1.5 text-left text-lg font-semibold leading-snug transition ${
+          isTop
+            ? 'text-white group-hover:text-[#1E1B4B] focus:text-[#1E1B4B]'
+            : 'text-[#8B6DF2] group-hover:text-[#4F3FB0] focus:text-[#4F3FB0]'
+        }`}
       >
         <span>{item.title}</span>
-        <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-300" />
+        <ArrowUpRight
+          className={`mt-1 h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+            isTop
+              ? 'text-white/80 group-hover:text-[#1E1B4B]'
+              : 'text-[#8B6DF2] group-hover:text-[#4F3FB0]'
+          }`}
+        />
       </button>
 
       {/* Snippet */}
@@ -255,36 +285,34 @@ export default function SearchPage({ onOpenDoc }) {
   return (
     <div className="space-y-8">
       {/* ============ HERO: BUSCADOR ============ */}
-      <section className="relative rounded-3xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950 px-5 py-8 shadow-2xl sm:px-10 sm:py-10">
+      <section className="lift relative rounded-3xl bg-white px-5 py-8 shadow-[0_8px_30px_rgba(108,79,224,0.08)] sm:px-10 sm:py-10">
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
-          <div className="absolute -top-24 left-1/2 h-48 w-[34rem] -translate-x-1/2 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="absolute -top-24 left-1/2 h-48 w-[34rem] -translate-x-1/2 rounded-full bg-[#D9D0F7]/50 blur-3xl" />
         </div>
 
         <div className="relative mx-auto max-w-3xl">
           <div className="mb-5 text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
-              <span className="bg-gradient-to-r from-indigo-400 to-emerald-300 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-bold tracking-tight text-[#1A1A3E] sm:text-3xl">
               Motor de búsqueda{' '}
-                de desarrollo web
-              </span>
+              <span className="text-[#6C4FE0]">de desarrollo web</span>
             </h1>
           </div>
 
           {/* Barra de búsqueda + ajustes */}
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
+            <div className="lift relative flex-1 rounded-full">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6B6B80]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Busca react hooks, sql joins, http rest..."
-                className="w-full rounded-2xl border border-slate-700 bg-slate-950/90 py-4 pl-12 pr-28 text-base text-slate-100 placeholder-slate-500 shadow-lg outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15"
+                className="w-full rounded-full bg-[#F5F3FF] py-4 pl-12 pr-28 text-base text-[#1A1A3E] placeholder-[#6B6B80] outline-none"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+                className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-2 rounded-full bg-[#6C4FE0] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8B6DF2] disabled:opacity-60"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 <span className="hidden sm:inline">Buscar</span>
@@ -402,7 +430,7 @@ export default function SearchPage({ onOpenDoc }) {
           </form>
 
           {/* Modos de ranking (segmented control) */}
-          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-800 bg-slate-950/70 p-1.5 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-[#A3F063]/60 bg-[#A3F063]/35 p-1.5 sm:grid-cols-4">
             {MODES.map((m) => {
               const Icon = m.icon;
               const active = mode === m.id;
@@ -413,8 +441,8 @@ export default function SearchPage({ onOpenDoc }) {
                   onClick={() => setMode(m.id)}
                   className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-left transition ${
                     active
-                      ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/25'
-                      : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                      ? 'bg-[#6C4FE0] text-white shadow-lg shadow-[#6C4FE0]/25'
+                      : 'text-[#164212] hover:bg-[#C6F998]/80'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -422,7 +450,7 @@ export default function SearchPage({ onOpenDoc }) {
                     <span className="block text-sm font-semibold">{m.label}</span>
                     <span
                       className={`block truncate text-[10px] ${
-                        active ? 'text-indigo-100/80' : 'text-slate-500'
+                        active ? 'text-white/80' : 'text-[#164212]/70'
                       }`}
                     >
                       {m.hint}
@@ -435,8 +463,8 @@ export default function SearchPage({ onOpenDoc }) {
 
           {/* Consultas sugeridas */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#164212]">
+              <Sparkles className="h-3.5 w-3.5 text-[#6C4FE0]" />
               Prueba con:
             </span>
             {QUICK_QUERIES.map((qText) => (
@@ -444,10 +472,10 @@ export default function SearchPage({ onOpenDoc }) {
                 key={qText}
                 type="button"
                 onClick={() => handleSuggestion(qText)}
-                className={`rounded-full border px-3 py-1 text-xs transition ${
+                className={`lift rounded-full border px-3 py-1 text-xs font-medium transition ${
                   query === qText
-                    ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-600 hover:text-slate-100'
+                    ? 'border-[#6C4FE0] bg-[#6C4FE0] text-white'
+                    : 'border-[#A3F063] bg-[#C6F998]/70 text-[#164212] hover:bg-[#A3F063]'
                 }`}
               >
                 {qText}

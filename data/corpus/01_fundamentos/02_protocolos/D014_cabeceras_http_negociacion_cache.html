@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cabeceras HTTP, negociación de contenido y control de caché</title>
+  <meta name="description" content="Analiza el uso de encabezados para tipo de contenido, compresión, autorización, directivas Cache-Control, ETag y validación condicional.">
+  <meta name="keywords" content="cabeceras, http, cache, etag, negociacion, cache-control">
+  <meta name="document-id" content="D014">
+  <meta name="category-id" content="C01">
+  <meta name="subcategory-id" content="C01.2">
+</head>
+<body>
+  <article id="D014">
+    <header>
+      <h1>Cabeceras HTTP, negociación de contenido y control de caché</h1>
+    </header>
+
+    <section>
+      <h2>Metadatos que gobiernan la comunicación web</h2>
+      <p>Mientras que la línea de inicio de un mensaje describe la acción o el resultado general, las cabeceras HTTP transportan las instrucciones operativas que permiten a clientes, proxies y servidores coordinarse. Construidas sobre el modelo descrito en <a href="D013_modelo_peticion_respuesta_http.html">mensajes, métodos y códigos de estado HTTP</a> y sobre la <a href="D011_arquitectura_internet_protocolos.html">pila TCP/IP</a>, las cabeceras definen desde el formato de los datos hasta las reglas de almacenamiento temporal.</p>
+    </section>
+
+    <section>
+      <h2>Cabeceras de representación y autorización</h2>
+      <p>Para interpretar correctamente el cuerpo de un mensaje, el receptor necesita conocer su formato y codificación:</p>
+      <ul>
+        <li><strong>Content-Type:</strong> Indica el tipo MIME del recurso enviado, como <code>text/html; charset=utf-8</code> o <code>application/json</code>.</li>
+        <li><strong>Content-Length:</strong> Especifica el tamaño exacto del cuerpo en bytes, permitiendo delimitar el final del mensaje.</li>
+        <li><strong>Authorization:</strong> Transporta credenciales de acceso, comúnmente mediante esquemas como <code>Bearer &lt;token&gt;</code>.</li>
+        <li><strong>User-Agent y Host:</strong> Identifican la aplicación cliente y el dominio destino cuando un mismo servidor aloja múltiples sitios virtuales.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Negociación de contenido y compresión</h2>
+      <p>Un mismo recurso puede existir en distintos formatos, idiomas o codificaciones. La negociación proactiva de contenido permite que el cliente exprese sus preferencias en la petición para que el servidor entregue la variante más adecuada:</p>
+      <ul>
+        <li><strong>Accept:</strong> Lista los tipos MIME que el cliente acepta procesar, por ejemplo <code>application/json, text/plain;q=0.8</code>.</li>
+        <li><strong>Accept-Language:</strong> Indica los idiomas preferidos por el usuario, como <code>es-MX, es;q=0.9, en;q=0.7</code>.</li>
+        <li><strong>Accept-Encoding:</strong> Declara los algoritmos de compresión soportados, habitualmente <code>gzip</code>, <code>deflate</code> o <code>br</code> (Brotli). El servidor responde con <code>Content-Encoding</code> señalando el algoritmo aplicado, reduciendo drásticamente el volumen de datos transferidos.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Control de caché con Cache-Control</h2>
+      <p>Almacenar copias locales de recursos estáticos evita descargas redundantes y disminuye la latencia. La cabecera <code>Cache-Control</code> gobierna este comportamiento mediante directivas combinables:</p>
+      <ul>
+        <li><strong>max-age=&lt;segundos&gt;:</strong> Tiempo durante el cual la respuesta se considera fresca y reutilizable sin consultar al servidor.</li>
+        <li><strong>public / private:</strong> Determina si la respuesta puede guardarse en cachés compartidas (proxies) o solo en el navegador del usuario.</li>
+        <li><strong>no-cache:</strong> Permite almacenar la respuesta, pero exige revalidarla con el servidor antes de usarla.</li>
+        <li><strong>no-store:</strong> Prohíbe por completo almacenar la respuesta en cualquier caché, indispensable para datos bancarios o privados.</li>
+      </ul>
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: text/css; charset=utf-8
+Content-Encoding: br
+Cache-Control: public, max-age=31536000, immutable
+ETag: "v4-8f3a9c12"</code></pre>
+    </section>
+
+    <section>
+      <h2>Validación condicional con ETag</h2>
+      <p>Cuando expira el tiempo de frescura de un recurso, el cliente no necesita descargarlo de nuevo si no ha cambiado. El servidor puede incluir un identificador único de versión llamado <code>ETag</code> (<em>Entity Tag</em>). En la siguiente solicitud, el cliente envía ese valor en la cabecera <code>If-None-Match</code>. Si el recurso sigue intacto, el servidor responde con <code>304 Not Modified</code> sin cuerpo, ahorrando ancho de banda y tiempo de procesamiento.</p>
+    </section>
+
+    <section>
+      <h2>Relación con arquitectura, servidores y seguridad</h2>
+      <p>El uso correcto de cabeceras impacta directamente en la eficiencia de las <a href="../../03_backend/04_apis/D132_arquitectura_rest_recursos_verbo_http.html">APIs REST</a> y en la configuración de <a href="../../02_frontend/03_angular/D078_angular_httpclient_interceptores.html">interceptores HTTP en clientes frontend</a> que inyectan cabeceras de autorización de forma centralizada. En producción, servidores perimetrales aplican estas reglas según lo descrito en <a href="../../09_devops/05_observabilidad/D444_nginx_tls_compresion_gzip_brotli_seguridad.html">compresión Gzip/Brotli y cabeceras en Nginx</a>. Además, cuando las cabeceras viajan sobre canales cifrados mediante <a href="D015_https_tls_handshake_certificados.html">HTTPS y el protocolo TLS</a>, se protege la confidencialidad de tokens y metadatos sensibles.</p>
+    </section>
+
+    <section>
+      <h2>Errores frecuentes</h2>
+      <p>Confundir <code>no-cache</code> con <code>no-store</code> suele provocar que información sensible quede almacenada en disco. También es común aplicar <code>max-age</code> prolongados a archivos HTML principales sin versionado, impidiendo que los usuarios reciban actualizaciones recientes de la aplicación.</p>
+    </section>
+
+    <footer>
+      <h2>Referencias</h2>
+      <ul>
+        <li>IETF RFC 9111: HTTP Caching.</li>
+        <li>IETF RFC 9110: HTTP Semantics (Headers and Content Negotiation).</li>
+      </ul>
+    </footer>
+  </article>
+</body>
+</html>

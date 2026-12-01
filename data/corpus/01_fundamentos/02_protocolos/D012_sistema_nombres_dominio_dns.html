@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de nombres de dominio (DNS) y resolución de direcciones</title>
+  <meta name="description" content="Explica cómo se traducen nombres legibles a direcciones IP mediante servidores raíz, TLD, autoritativos, caché DNS y registros A, AAAA, CNAME y TXT.">
+  <meta name="keywords" content="dns, dominios, resolucion, registros-dns, ip, cname, ttl">
+  <meta name="document-id" content="D012">
+  <meta name="category-id" content="C01">
+  <meta name="subcategory-id" content="C01.2">
+</head>
+<body>
+  <article id="D012">
+    <header>
+      <h1>Sistema de nombres de dominio (DNS) y resolución de direcciones</h1>
+    </header>
+
+    <section>
+      <h2>Por qué necesitamos nombres legibles en la red</h2>
+      <p>En la <a href="D011_arquitectura_internet_protocolos.html">arquitectura de Internet basada en TCP/IP</a>, los enrutadores dirigen paquetes utilizando direcciones numéricas IP. Sin embargo, memorizar secuencias como <code>198.51.100.42</code> o direcciones IPv6 resulta poco práctico para las personas, además de acoplar los servicios a una ubicación física rígida. El Sistema de Nombres de Dominio (DNS) resuelve este problema actuando como una base de datos distribuida y jerárquica que traduce nombres de dominio legibles en direcciones IP y otros metadatos de red.</p>
+    </section>
+
+    <section>
+      <h2>Jerarquía de servidores y proceso de resolución</h2>
+      <p>Ningún servidor único almacena todos los dominios del mundo. En su lugar, el espacio de nombres se organiza como un árbol invertido cuya raíz es el punto final implícito (<code>.</code>). Cuando un usuario escribe una dirección en el navegador, el sistema operativo consulta primero su caché local y el archivo <code>hosts</code>. Si no encuentra respuesta, envía la petición a un <strong>resolvedor recursivo</strong>, normalmente provisto por el operador de Internet o un servicio público.</p>
+      <p>Si el resolvedor tampoco tiene el dato en caché, ejecuta una búsqueda iterativa siguiendo tres niveles:</p>
+      <ol>
+        <li><strong>Servidores raíz (Root):</strong> Indican qué servidores gestionan el dominio de nivel superior (TLD) correspondiente, como <code>.com</code>, <code>.org</code> o <code>.es</code>.</li>
+        <li><strong>Servidores TLD:</strong> Devuelven la dirección de los servidores de nombres autoritativos asignados al dominio específico.</li>
+        <li><strong>Servidores autoritativos:</strong> Contienen los registros reales configurados por el propietario del dominio y entregan la dirección IP final al resolvedor.</li>
+      </ol>
+      <p>Una vez obtenida la respuesta, el resolvedor la devuelve al cliente para que pueda iniciar la comunicación mediante el <a href="D013_modelo_peticion_respuesta_http.html">protocolo HTTP</a> y la almacena temporalmente.</p>
+    </section>
+
+    <section>
+      <h2>Caché DNS y el parámetro TTL</h2>
+      <p>Para evitar que cada petición web genere múltiples consultas globales, cada registro DNS incluye un valor <em>Time To Live</em> (TTL) expresado en segundos. Este parámetro indica cuánto tiempo puede un resolvedor o navegador conservar la respuesta en caché antes de volver a consultar al servidor autoritativo. Un TTL alto (por ejemplo, 86400 segundos) reduce la carga y acelera las visitas recurrentes, mientras que un TTL bajo (60 o 300 segundos) facilita migraciones rápidas de servidores al propagar cambios en menos tiempo.</p>
+    </section>
+
+    <section>
+      <h2>Tipos principales de registros DNS</h2>
+      <p>Una zona DNS se compone de registros especializados según el propósito de cada entrada:</p>
+      <ul>
+        <li><strong>A:</strong> Asocia un nombre de dominio con una dirección IPv4 de 32 bits.</li>
+        <li><strong>AAAA:</strong> Asocia un nombre de dominio con una dirección IPv6 de 128 bits.</li>
+        <li><strong>CNAME:</strong> Crea un alias que apunta a otro nombre de dominio canónico, útil para subdominios como <code>www</code> que apuntan al dominio principal o a un proveedor externo. No debe usarse en la raíz del dominio (<em>apex</em>) junto con otros registros esenciales.</li>
+        <li><strong>TXT:</strong> Almacena texto arbitrario; se emplea habitualmente para verificar propiedad de dominios y configurar políticas de correo como SPF o DKIM.</li>
+        <li><strong>MX y NS:</strong> Definen los servidores de intercambio de correo y los servidores de nombres autoritativos de la zona, respectivamente.</li>
+      </ul>
+      <pre><code>; Ejemplo de registros en una zona DNS
+ejemplo.com.      3600  IN  A      198.51.100.42
+ejemplo.com.      3600  IN  AAAA   2001:db8::10
+www.ejemplo.com.  3600  IN  CNAME  ejemplo.com.
+ejemplo.com.      300   IN  TXT    "v=spf1 include:_spf.ejemplo.com ~all"</code></pre>
+    </section>
+
+    <section>
+      <h2>Impacto en aplicaciones y despliegue web</h2>
+      <p>La resolución DNS es el primer eslabón visible en la latencia de carga de un sitio, un factor que influye directamente en la percepción del usuario analizada en la <a href="../../02_frontend/05_ux_ui/D100_evaluacion_ux_pruebas_usabilidad_metricas.html">evaluación de UX y métricas de interacción</a>. Por ello, las plataformas modernas combinan DNS con <a href="../../09_devops/04_cloud/D433_despliegue_sitios_estaticos_cdn_edge_hosting.html">alojamiento en plataformas Edge/CDN</a> para dirigir al usuario hacia el nodo geográfico más cercano.</p>
+      <p>En el desarrollo de software, tanto los entornos basados en <a href="../../03_backend/01_nodejs/D102_nodejs_modulos_commonjs_esm_nativos.html">módulos estándar de Node.js</a> (como el módulo nativo <code>dns</code>) como las configuraciones de servicios en <a href="../../03_backend/03_java_spring/D122_spring_boot_ioc_beans_dependencias.html">aplicaciones Spring Boot</a> dependen de una resolución de nombres confiable para descubrir bases de datos y APIs internas.</p>
+    </section>
+
+    <section>
+      <h2>Errores frecuentes en la configuración</h2>
+      <p>Entre los fallos más comunes destacan olvidar reducir el TTL antes de migrar un servidor, crear bucles de CNAME que impiden la resolución, o configurar registros AAAA sin que el servidor web escuche realmente en IPv6. Validar siempre los registros con herramientas de consulta directa antes de publicar cambios evita interrupciones prolongadas.</p>
+    </section>
+
+    <footer>
+      <h2>Referencias</h2>
+      <ul>
+        <li>IETF RFC 1034: Domain Names — Concepts and Facilities.</li>
+        <li>IETF RFC 1035: Domain Names — Implementation and Specification.</li>
+      </ul>
+    </footer>
+  </article>
+</body>
+</html>

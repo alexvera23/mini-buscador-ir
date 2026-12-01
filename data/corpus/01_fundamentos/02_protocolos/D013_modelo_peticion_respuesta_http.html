@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El protocolo HTTP: mensajes, métodos y códigos de estado</title>
+  <meta name="description" content="Detalla la estructura de peticiones y respuestas HTTP, semántica de métodos como GET, POST, PUT, PATCH y DELETE, y familias de códigos de estado 1xx a 5xx.">
+  <meta name="keywords" content="http, metodos-http, codigos-estado, peticion, respuesta, rest">
+  <meta name="document-id" content="D013">
+  <meta name="category-id" content="C01">
+  <meta name="subcategory-id" content="C01.2">
+</head>
+<body>
+  <article id="D013">
+    <header>
+      <h1>El protocolo HTTP: mensajes, métodos y códigos de estado</h1>
+    </header>
+
+    <section>
+      <h2>Modelo cliente-servidor sin estado</h2>
+      <p>El Protocolo de Transferencia de Hipertexto (HTTP) es el estándar de la capa de aplicación que permite intercambiar documentos, datos estructurados y archivos multimedia en la web. Funciona sobre el transporte provisto por la <a href="D011_arquitectura_internet_protocolos.html">pila TCP/IP</a> y se apoya en el <a href="D012_sistema_nombres_dominio_dns.html">sistema DNS</a> para localizar el servidor destino.</p>
+      <p>HTTP sigue un modelo estricto de petición y respuesta: el cliente (generalmente un navegador o una aplicación móvil) inicia la comunicación enviando un mensaje de solicitud, y el servidor devuelve un mensaje de respuesta. Por diseño, HTTP es un protocolo sin estado (<em>stateless</em>), lo que significa que cada petición se procesa de forma independiente sin que el servidor conserve memoria automática de solicitudes anteriores.</p>
+    </section>
+
+    <section>
+      <h2>Estructura de los mensajes HTTP</h2>
+      <p>Tanto las peticiones como las respuestas comparten una anatomía textual clara en HTTP/1.1:</p>
+      <ul>
+        <li><strong>Línea de inicio:</strong> En una petición contiene el método, el objetivo de la solicitud (ruta) y la versión del protocolo. En una respuesta incluye la versión, el código de estado numérico y una frase descriptiva breve.</li>
+        <li><strong>Cabeceras:</strong> Pares clave-valor que transmiten metadatos sobre el mensaje, el cliente o el servidor, cuyo detalle se profundiza en <a href="D014_cabeceras_http_negociacion_cache.html">cabeceras HTTP y control de caché</a>.</li>
+        <li><strong>Línea en blanco:</strong> Un salto de línea CRLF que separa obligatoriamente las cabeceras del cuerpo.</li>
+        <li><strong>Cuerpo (opcional):</strong> Contiene los datos útiles, como un documento HTML, un objeto JSON o un formulario enviado al servidor.</li>
+      </ul>
+      <pre><code>POST /api/libros HTTP/1.1
+Host: biblioteca.ejemplo.com
+Content-Type: application/json
+Content-Length: 45
+
+{"titulo": "Redes de Computadoras", "anio": 2024}</code></pre>
+    </section>
+
+    <section>
+      <h2>Semántica de los métodos HTTP</h2>
+      <p>Los métodos indican la acción deseada sobre el recurso identificado. Se clasifican según dos propiedades clave: <strong>seguridad</strong> (no modifican el estado del servidor) e <strong>idempotencia</strong> (ejecutar la misma petición una o varias veces produce el mismo efecto final en el servidor).</p>
+      <ul>
+        <li><strong>GET:</strong> Recupera una representación del recurso. Es seguro e idempotente, y no debe incluir cuerpo con semántica de modificación.</li>
+        <li><strong>POST:</strong> Envía datos para ser procesados por el recurso destino, como crear un registro nuevo. No es seguro ni idempotente.</li>
+        <li><strong>PUT:</strong> Reemplaza completamente el recurso objetivo con la representación enviada. Es idempotente.</li>
+        <li><strong>PATCH:</strong> Aplica modificaciones parciales a un recurso existente. No es necesariamente idempotente.</li>
+        <li><strong>DELETE:</strong> Elimina el recurso especificado. Es idempotente, aunque la segunda llamada pueda devolver un código 404.</li>
+        <li><strong>HEAD y OPTIONS:</strong> Solicitan únicamente las cabeceras de respuesta o los métodos soportados por el servidor, respectivamente.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Familias de códigos de estado</h2>
+      <p>El servidor comunica el resultado de la operación mediante un código numérico de tres dígitos agrupado en cinco categorías:</p>
+      <ul>
+        <li><strong>1xx (Informativos):</strong> Indican que la petición fue recibida y el proceso continúa (por ejemplo, <code>100 Continue</code>).</li>
+        <li><strong>2xx (Éxito):</strong> Confirman que la solicitud fue comprendida y aceptada, como <code>200 OK</code>, <code>201 Created</code> o <code>204 No Content</code>.</li>
+        <li><strong>3xx (Redirección):</strong> Señalan que el cliente debe realizar una acción adicional para completar la solicitud, como seguir una nueva ubicación en <code>301 Moved Permanently</code> o <code>302 Found</code>.</li>
+        <li><strong>4xx (Error del cliente):</strong> Advierten que la petición contiene sintaxis inválida, carece de credenciales o apunta a un recurso inexistente (<code>400 Bad Request</code>, <code>401 Unauthorized</code>, <code>403 Forbidden</code>, <code>404 Not Found</code>).</li>
+        <li><strong>5xx (Error del servidor):</strong> Reflejan fallos internos al procesar una solicitud aparentemente válida (<code>500 Internal Server Error</code>, <code>502 Bad Gateway</code>, <code>503 Service Unavailable</code>).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Aplicaciones en APIs y desarrollo frontend</h2>
+      <p>Comprender la semántica exacta de métodos y códigos es indispensable para construir servicios interoperables. En el backend, estos conceptos fundamentan el <a href="../../03_backend/04_apis/D131_diseno_apis_web_principios_contratos.html">diseño de contratos de APIs web</a> y los <a href="../../03_backend/04_apis/D132_arquitectura_rest_recursos_verbo_http.html">principios de la arquitectura REST</a>. En el frontend, clientes especializados como el abordado en <a href="../../02_frontend/03_angular/D078_angular_httpclient_interceptores.html">consumo de APIs en Angular con HttpClient</a> interpretan estos códigos para gestionar reintentos, errores de autenticación y notificaciones al usuario.</p>
+    </section>
+
+    <section>
+      <h2>Errores comunes al implementar HTTP</h2>
+      <p>Una mala práctica frecuente consiste en devolver siempre <code>200 OK</code> incluyendo un campo de error dentro del JSON, lo que impide que navegadores, proxies y herramientas de monitoreo detecten fallos automáticamente. Otro error habitual es usar <code>GET</code> para operaciones destructivas o de creación, exponiendo acciones sensibles a pre-cargas del navegador y enlaces maliciosos.</p>
+    </section>
+
+    <footer>
+      <h2>Referencias</h2>
+      <ul>
+        <li>IETF RFC 9110: HTTP Semantics.</li>
+        <li>MDN Web Docs: HTTP request methods and response status codes.</li>
+      </ul>
+    </footer>
+  </article>
+</body>
+</html>

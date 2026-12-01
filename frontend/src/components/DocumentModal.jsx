@@ -61,33 +61,33 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-[#1E1B4B]/40 backdrop-blur-sm"
       onClick={onClose}
     >
       <aside
-        className="relative flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900 shadow-2xl"
+        className="relative flex h-full w-full max-w-2xl flex-col border-l border-[#D9D0F7] bg-white text-[#1A1A3E] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-6 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-[#D9D0F7]/70 bg-[#F5F3FF] px-6 py-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#6C4FE0] px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                 <Hash className="h-3 w-3" />
                 {docId}
               </span>
               {doc?.category && (
-                <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                  <FolderOpen className="h-3 w-3 text-emerald-400" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#C6F998] px-2.5 py-0.5 text-xs font-medium text-[#164212]">
+                  <FolderOpen className="h-3 w-3 text-[#164212]" />
                   {doc.category}
                 </span>
               )}
             </div>
-            <h2 className="mt-2 text-lg font-bold leading-snug text-slate-100">
+            <h2 className="mt-2 text-lg font-bold leading-snug text-[#1A1A3E]">
               {loading ? 'Cargando documento...' : doc?.title || docId}
             </h2>
             {doc?.path && (
-              <p className="mt-1 truncate font-mono text-xs text-slate-500">{doc.path}</p>
+              <p className="mt-1 truncate font-mono text-xs text-[#6B6B80]">{doc.path}</p>
             )}
           </div>
 
@@ -96,7 +96,7 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
               href={rawDocumentUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/25 hover:text-white"
+              className="lift inline-flex items-center gap-1.5 rounded-full bg-[#6C4FE0] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#8B6DF2]"
               title="Abrir archivo HTML completo en una pestaña nueva"
             >
               <span>Leer completo</span>
@@ -106,7 +106,7 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-800 bg-slate-950 p-2 text-slate-400 transition hover:border-slate-700 hover:text-slate-100"
+              className="rounded-full border border-[#D9D0F7] bg-white p-2 text-[#6B6B80] transition hover:bg-[#D9D0F7]/40 hover:text-[#1A1A3E]"
               aria-label="Cerrar modal"
             >
               <X className="h-4 w-4" />
@@ -141,33 +141,33 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
               </div>
 
               {/* Vista previa */}
-              <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    <FileText className="h-3.5 w-3.5 text-indigo-400" />
+              <section className="rounded-2xl border border-[#D9D0F7] bg-[#D9D0F7]/45 p-4">
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#6C4FE0] px-4 py-2.5 text-white">
+                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white">
+                    <FileText className="h-3.5 w-3.5 text-[#C6F998]" />
                     Extracto del Contenido
                   </h3>
                   <a
                     href={rawDocumentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#C6F998] hover:text-white"
                   >
                     <span>Ver HTML completo</span>
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
-                <p className="text-sm leading-relaxed text-slate-300">{doc.content_preview}</p>
+                <p className="rounded-xl bg-[#F5F3FF] p-4 text-sm leading-relaxed text-[#1A1A3E]">{doc.content_preview}</p>
               </section>
 
               {/* Top términos TF-IDF */}
               <section>
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#6B6B80]">
                   Términos más representativos (TF-IDF)
                 </h3>
-                <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950/50">
+                <div className="overflow-hidden rounded-2xl border border-[#D9D0F7] bg-[#F5F3FF]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 bg-slate-900/80 text-slate-400">
+                    <thead className="border-b border-[#D9D0F7] bg-[#D9D0F7]/40 text-[#1A1A3E]">
                       <tr>
                         <th className="px-3 py-2 font-medium">Término</th>
                         <th className="px-3 py-2 font-medium text-right">TF-IDF</th>
@@ -197,26 +197,26 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
 
               {/* Enlaces entrantes y salientes */}
               <div className="grid gap-4 sm:grid-cols-2">
-                <section className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-                  <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                    <ArrowDownLeft className="h-3.5 w-3.5" />
+                <section className="rounded-2xl bg-gradient-to-br from-[#8B6DF2] to-[#6C4FE0] p-4 text-white shadow-[0_8px_30px_rgba(108,79,224,0.16)]">
+                  <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-white">
+                    <ArrowDownLeft className="h-3.5 w-3.5 text-[#C6F998]" />
                     Enlaces Entrantes ({doc.in_links.length})
                   </h3>
                   {doc.in_links.length === 0 ? (
-                    <p className="text-xs text-slate-500">Sin enlaces entrantes registrados.</p>
+                    <p className="text-xs text-white/75">Sin enlaces entrantes registrados.</p>
                   ) : (
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-2">
                       {doc.in_links.map((link) => (
                         <li key={link.doc_id}>
                           <button
                             type="button"
                             onClick={() => onSelectDoc(link.doc_id)}
-                            className="w-full rounded-lg border border-slate-800/80 bg-slate-900/60 px-2.5 py-1.5 text-left transition hover:border-emerald-500/40 hover:bg-slate-800"
+                            className="lift w-full rounded-xl border border-[#A3F063] bg-[#C6F998] px-3 py-2 text-left transition hover:bg-[#A3F063]"
                           >
-                            <span className="font-mono text-xs font-semibold text-emerald-300">
+                            <span className="font-mono text-xs font-bold text-[#164212]">
                               {link.doc_id}
                             </span>
-                            <p className="truncate text-xs text-slate-300">{link.title}</p>
+                            <p className="truncate text-xs text-[#164212]/90">{link.title}</p>
                           </button>
                         </li>
                       ))}
@@ -224,26 +224,26 @@ export default function DocumentModal({ docId, onClose, onSelectDoc }) {
                   )}
                 </section>
 
-                <section className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-                  <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-400">
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                <section className="rounded-2xl bg-gradient-to-br from-[#8B6DF2] to-[#6C4FE0] p-4 text-white shadow-[0_8px_30px_rgba(108,79,224,0.16)]">
+                  <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-white">
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#C6F998]" />
                     Enlaces Salientes ({doc.out_links.length})
                   </h3>
                   {doc.out_links.length === 0 ? (
-                    <p className="text-xs text-slate-500">Sin enlaces salientes (dangling node).</p>
+                    <p className="text-xs text-white/75">Sin enlaces salientes (dangling node).</p>
                   ) : (
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-2">
                       {doc.out_links.map((link) => (
                         <li key={link.doc_id}>
                           <button
                             type="button"
                             onClick={() => onSelectDoc(link.doc_id)}
-                            className="w-full rounded-lg border border-slate-800/80 bg-slate-900/60 px-2.5 py-1.5 text-left transition hover:border-amber-500/40 hover:bg-slate-800"
+                            className="lift w-full rounded-xl border border-[#A3F063] bg-[#C6F998] px-3 py-2 text-left transition hover:bg-[#A3F063]"
                           >
-                            <span className="font-mono text-xs font-semibold text-amber-300">
+                            <span className="font-mono text-xs font-bold text-[#164212]">
                               {link.doc_id}
                             </span>
-                            <p className="truncate text-xs text-slate-300">{link.title}</p>
+                            <p className="truncate text-xs text-[#164212]/90">{link.title}</p>
                           </button>
                         </li>
                       ))}

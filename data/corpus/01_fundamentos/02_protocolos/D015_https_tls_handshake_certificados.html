@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTTPS, protocolo TLS y funcionamiento del handshake</title>
+  <meta name="description" content="Explica cómo TLS cifra la comunicación sobre HTTP, el intercambio de claves, la verificación de certificados digitales mediante autoridades certificadoras y la integridad de datos.">
+  <meta name="keywords" content="https, tls, certificados, cifrado, handshake, x509">
+  <meta name="document-id" content="D015">
+  <meta name="category-id" content="C01">
+  <meta name="subcategory-id" content="C01.2">
+</head>
+<body>
+  <article id="D015">
+    <header>
+      <h1>HTTPS, protocolo TLS y funcionamiento del handshake</h1>
+    </header>
+
+    <section>
+      <h2>Por qué HTTP en texto plano es insuficiente</h2>
+      <p>En su forma básica sobre la <a href="D011_arquitectura_internet_protocolos.html">pila TCP/IP</a>, HTTP transmite tanto el cuerpo como las <a href="D014_cabeceras_http_negociacion_cache.html">cabeceras HTTP</a> en texto legible. Cualquier intermediario en la red —desde un punto de acceso Wi-Fi público hasta un enrutador comprometido— puede leer credenciales, interceptar sesiones o alterar el contenido recibido. HTTPS resuelve esta vulnerabilidad ejecutando HTTP sobre una capa criptográfica proporcionada por el protocolo <strong>TLS</strong> (<em>Transport Layer Security</em>).</p>
+    </section>
+
+    <section>
+      <h2>Objetivos de seguridad de TLS</h2>
+      <p>TLS garantiza tres propiedades fundamentales en la comunicación entre cliente y servidor:</p>
+      <ul>
+        <li><strong>Confidencialidad:</strong> Cifra todos los datos intercambiados para que terceros no puedan interpretarlos.</li>
+        <li><strong>Integridad:</strong> Detecta cualquier modificación o corrupción de los mensajes durante el tránsito mediante códigos de autenticación de mensajes (MAC o cifrado autenticado AEAD).</li>
+        <li><strong>Autenticación:</strong> Permite al cliente verificar la identidad del servidor mediante certificados digitales, evitando ataques de suplantación (<em>man-in-the-middle</em>).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Funcionamiento del handshake TLS</h2>
+      <p>Antes de intercambiar mensajes HTTP, cliente y servidor ejecutan un proceso de negociación llamado <em>TLS handshake</em>. En TLS 1.3 (el estándar moderno), este saludo se ha optimizado para completarse en un solo viaje de ida y vuelta (1-RTT):</p>
+      <ol>
+        <li><strong>ClientHello:</strong> El cliente envía las versiones de TLS soportadas, los conjuntos de cifrado disponibles y su parámetro público para el intercambio de claves (por ejemplo, ECDHE).</li>
+        <li><strong>ServerHello y Certificado:</strong> El servidor elige los algoritmos comunes, envía su parámetro de intercambio de claves, su certificado digital X.509 y una firma que demuestra posesión de la clave privada correspondiente.</li>
+        <li><strong>Derivación de claves y verificación:</strong> Ambos extremos calculan de forma independiente la misma clave simétrica de sesión. El cliente verifica la validez del certificado y envía su mensaje <code>Finished</code> cifrado.</li>
+      </ol>
+      <p>Esta combinación híbrida es clave: se utiliza criptografía asimétrica únicamente durante el handshake para autenticar y acordar secretos, y criptografía simétrica (como AES-GCM o ChaCha20-Poly1305) para cifrar el tráfico posterior a alta velocidad.</p>
+      <pre><code>Cliente                                  Servidor
+  | --- ClientHello (key_share) ---------&gt; |
+  | &lt;-- ServerHello + Certificate + Fin -- |
+  | --- Finished (1-RTT completado) -----&gt; |
+  | === Tráfico HTTP cifrado (AEAD) =====&gt; |</code></pre>
+    </section>
+
+    <section>
+      <h2>Certificados digitales y cadena de confianza</h2>
+      <p>Un certificado digital vincula un nombre de dominio con una clave pública. Para que el navegador confíe en él, debe estar firmado por una Autoridad Certificadora (CA) reconocida en el almacén de confianza del sistema operativo o navegador. La verificación recorre la cadena de confianza desde el certificado del sitio hasta una CA raíz, comprobando fechas de vigencia, revocación y coincidencia exacta del dominio. La gestión automatizada de esta infraestructura se detalla en <a href="../../08_seguridad/05_criptografia/D394_infraestructura_clave_publica_pki_lets_encrypt.html">PKI, certificados X.509 y automatización con Let's Encrypt</a>.</p>
+    </section>
+
+    <section>
+      <h2>Impacto en protocolos modernos y sistemas backend</h2>
+      <p>TLS no solo protege los datos, sino que habilita capacidades avanzadas de red: mediante la extensión ALPN (<em>Application-Layer Protocol Negotiation</em>), cliente y servidor acuerdan usar protocolos más eficientes durante el mismo handshake, facilitando la <a href="D016_evolucion_http2_http3_quic.html">transición hacia HTTP/2 y HTTP/3</a>.</p>
+      <p>En arquitecturas distribuidas, el cifrado TLS también es estándar para proteger la comunicación interna en <a href="../../03_backend/03_java_spring/D130_spring_boot_microservicios_comunicacion.html">microservicios con Spring Boot</a> y para garantizar la autenticidad de clientes en sistemas que aplican <a href="../../03_backend/04_apis/D140_rate_limiting_throttling_seguridad_apis.html">rate limiting y protección de APIs</a>.</p>
+    </section>
+
+    <section>
+      <h2>Errores frecuentes en despliegues HTTPS</h2>
+      <p>Entre los fallos habituales se encuentran mantener habilitadas versiones obsoletas como TLS 1.0 o 1.1, olvidar incluir certificados intermedios en la configuración del servidor, o permitir contenido mixto (recursos HTTP cargados dentro de una página HTTPS), lo que degrada la seguridad y provoca bloqueos en navegadores modernos.</p>
+    </section>
+
+    <footer>
+      <h2>Referencias</h2>
+      <ul>
+        <li>IETF RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3.</li>
+        <li>IETF RFC 5280: Internet X.509 Public Key Infrastructure Certificate.</li>
+      </ul>
+    </footer>
+  </article>
+</body>
+</html>

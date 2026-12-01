@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proxies inversos, CDN y distribución geográfica de contenido</title>
+  <meta name="description" content="Describe el papel de intermediarios de red para caché perimetral, terminación TLS, balanceo de carga y reducción de latencia mediante redes de entrega de contenido.">
+  <meta name="keywords" content="cdn, proxy-inverso, balanceo, latencia, red, edge">
+  <meta name="document-id" content="D019">
+  <meta name="category-id" content="C01">
+  <meta name="subcategory-id" content="C01.2">
+</head>
+<body>
+  <article id="D019">
+    <header>
+      <h1>Proxies inversos, CDN y distribución geográfica de contenido</h1>
+    </header>
+
+    <section>
+      <h2>Intermediarios en la arquitectura de la web</h2>
+      <p>Cuando una aplicación crece, exponer directamente un único servidor de aplicaciones al tráfico público de la <a href="D011_arquitectura_internet_protocolos.html">red TCP/IP</a> resulta frágil y lento para usuarios lejanos. Para resolverlo, la infraestructura web moderna interpone servidores intermediarios entre el cliente y el origen: los <strong>proxies inversos</strong> y las <strong>redes de entrega de contenido (CDN)</strong>.</p>
+      <p>A diferencia de un proxy directo (que actúa en nombre del cliente para salir a Internet), un proxy inverso se sitúa delante de uno o varios servidores backend, recibiendo las peticiones entrantes como si fuera el destino final.</p>
+    </section>
+
+    <section>
+      <h2>Funciones clave de un proxy inverso</h2>
+      <p>Un proxy inverso centraliza tareas transversales de red para liberar a los servidores de aplicación:</p>
+      <ul>
+        <li><strong>Terminación TLS:</strong> Descifra el tráfico HTTPS en la puerta de entrada y reenvía las peticiones al backend por la red interna, simplificando la gestión de certificados.</li>
+        <li><strong>Balanceo de carga:</strong> Distribuye las solicitudes entre múltiples instancias del servidor mediante algoritmos como <em>round-robin</em> o menor número de conexiones activas, mejorando la disponibilidad.</li>
+        <li><strong>Compresión y almacenamiento en caché:</strong> Sirve respuestas frecuentes sin molestar al servidor de origen y respeta directivas de caché y <a href="D018_cookies_sesiones_almacenamiento_http.html">cookies HTTP</a> para no mezclar contenido privado.</li>
+        <li><strong>Cabeceras de reenvío:</strong> Añade metadatos como <code>X-Forwarded-For</code> o <code>Forwarded</code> para que el backend conozca la IP real del cliente original.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Redes de entrega de contenido (CDN)</h2>
+      <p>Una CDN lleva el concepto de proxy inverso a escala global mediante una red de puntos de presencia (PoP) distribuidos geográficamente en el borde de la red (<em>edge</em>). Cuando un usuario solicita una imagen, hoja de estilos o archivo JavaScript, la resolución DNS dirige la conexión hacia el nodo más cercano físicamente.</p>
+      <p>Si el nodo perimetral ya posee una copia válida en caché (<em>cache hit</em>), responde de inmediato en pocos milisegundos. Si no la tiene (<em>cache miss</em>), solicita el recurso al servidor de origen, lo entrega al usuario y lo guarda localmente para futuras peticiones de otros visitantes cercanos.</p>
+      <pre><code>Usuario (Madrid) --&gt; Nodo CDN (Madrid) [Cache Hit: 12 ms]
+Usuario (Bogotá) --&gt; Nodo CDN (Bogotá) [Cache Miss] --&gt; Origen (Virginia)</code></pre>
+    </section>
+
+    <section>
+      <h2>Integración con backend y observabilidad</h2>
+      <p>En entornos de producción, el proxy inverso actúa como punto estratégico de control y monitoreo, tal como se analiza en <a href="../../09_devops/05_observabilidad/D441_nginx_proxy_inverso_observabilidad_produccion.html">Nginx como proxy inverso y observabilidad</a>. Al operar detrás de intermediarios, los servicios backend deben seguir prácticas como la <a href="../../03_backend/05_servidores/D150_configuracion_variables_entorno_twelve_factor.html">configuración por entorno Twelve-Factor</a> para no acoplar rutas ni puertos fijos, y considerar aspectos como el <a href="../../03_backend/05_servidores/D148_internacionalizacion_zonas_horarias_backend.html">manejo consistente de fechas UTC e internacionalización</a> cuando los nodos operan en múltiples regiones.</p>
+      <p>Para verificar si una respuesta fue servida desde la caché de la CDN o desde el origen, los desarrolladores inspeccionan cabeceras como <code>X-Cache</code> o <code>CF-Cache-Status</code> mediante <a href="D020_inspeccion_red_devtools_curl.html">herramientas de inspección de tráfico HTTP</a>.</p>
+    </section>
+
+    <section>
+      <h2>Limitaciones y errores comunes</h2>
+      <p>Un riesgo habitual al usar CDNs es la invalidación tardía de caché: tras desplegar una nueva versión, los usuarios pueden seguir recibiendo archivos antiguos si no se purga la caché o no se versionan los nombres de archivo. También es frecuente olvidar configurar la confianza en las cabeceras de proxy, provocando que el backend registre siempre la IP del balanceador en lugar de la del cliente real.</p>
+    </section>
+
+    <footer>
+      <h2>Referencias</h2>
+      <ul>
+        <li>IETF RFC 7239: Forwarded HTTP Extension.</li>
+        <li>MDN Web Docs: Proxy servers and tunneling.</li>
+      </ul>
+    </footer>
+  </article>
+</body>
+</html>

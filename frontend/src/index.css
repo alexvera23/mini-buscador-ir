@@ -1,25 +1,92 @@
 @import "tailwindcss";
 
+:root {
+  /* Regla principal: fondo blanco grisáceo lavanda */
+  --bg-page: #F0EFF8;
+  --bg-page-end: #F7F4F2;
+  --card-white: #FFFFFF;
+  --card-secondary: #F5F3FF;
+
+  /* Acentos */
+  --violet-primary: #6C4FE0;
+  --violet-soft: #8B6DF2;
+  --lavender-block: #D9D0F7;
+  --navy-dark: #1E1B4B;
+  --cream-pastel: #FBEBC8;
+  --neutral-gray: #C8C8D0;
+
+  /* Tipografía */
+  --text-primary: #1A1A3E;
+  --text-secondary: #6B6B80;
+  --text-on-dark: #FFFFFF;
+
+  /* Radios y sombras */
+  --radius-card: 28px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 8px 30px rgba(108, 79, 224, 0.08);
+  --shadow-lift: 0 18px 38px rgba(108, 79, 224, 0.18);
+  --glow-violet: 0 0 0 4px rgba(108, 79, 224, 0.35), 0 18px 38px rgba(108, 79, 224, 0.18);
+}
+
 @layer base {
   body {
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, var(--bg-page) 0%, var(--bg-page-end) 100%);
+    color: var(--text-primary);
+  }
+}
+
+/* Clase reutilizable de elevación (.lift) */
+.lift {
+  transition:
+    transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform, box-shadow;
+}
+
+.lift:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lift);
+}
+
+.lift:focus,
+.lift:focus-within {
+  transform: translateY(-5px);
+  box-shadow: var(--glow-violet);
+  outline: none;
+}
+
+.lift:active {
+  transform: translateY(-3px);
+  box-shadow: var(--glow-violet);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 300ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift,
+  .lift:hover,
+  .lift:focus,
+  .lift:focus-within,
+  .lift:active {
+    transition: none;
+    transform: none;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #020617;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #1e293b;
-    border-radius: 9999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+  .animate-fade-up {
+    animation: none;
   }
 }

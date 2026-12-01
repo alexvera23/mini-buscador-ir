@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Network,
   Search,
@@ -8,6 +8,10 @@ import {
   CheckCircle2,
   GitCompare,
   ExternalLink,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Crosshair,
 } from 'lucide-react';
 import { getGraph } from '../services/api';
 import ScoreBadge from '../components/ScoreBadge';
@@ -119,6 +123,28 @@ export default function GraphPage({ onOpenDoc }) {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [nodeSearch, setNodeSearch] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState(null);
+
+  // Estado de cámara (zoom y desplazamiento) y posiciones arrastradas manualmente
+  const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
+  const [customPositions, setCustomPositions] = useState({});
+  const [isPanning, setIsPanning] = useState(false);
+
+  const svgRef = useRef(null);
+  const interactionRef = useRef({
+    mode: null, // 'pan' | 'node'
+    nodeId: null,
+    startClientX: 0,
+    startClientY: 0,
+    startTransformX: 0,
+    startTransformY: 0,
+    startNodeX: 0,
+    startNodeY: 0,
+    moved: false,
+  });
+
+  const MIN_SCALE = 0.25;
+  const MAX_SCALE = 4;
 
   useEffect(() => {
     let mounted = true;
@@ -145,10 +171,158 @@ export default function GraphPage({ onOpenDoc }) {
     return [...new Set(graph.nodes.map((n) => n.category))];
   }, [graph]);
 
-  const positions = useMemo(() => {
+  const basePositions = useMemo(() => {
     if (!graph) return {};
     return computeForceLayout(graph.nodes, graph.edges, 920, 560);
   }, [graph]);
+
+  const positions = useMemo(() => {
+    if (!Object.keys(customPositions).length) return basePositions;
+    return { ...basePositions, ...customPositions };
+  }, [basePositions, customPositions]);
+
+  const activeNodeId = hoveredNodeId || selectedNodeId;
+
+  const zoomBy = useCallback((factor) => {
+    setTransform((prev) => {
+      const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor));
+      const ratio = nextScale / prev.scale;
+      const cx = 460;
+      const cy = 280;
+      return {
+        scale: nextScale,
+        x: cx - (cx - prev.x) * ratio,
+        y: cy - (cy - prev.y) * ratio,
+      };
+    });
+  }, []);
+
+  const resetView = useCallback(() => {
+    setTransform({ x: 0, y: 0, scale: 1 });
+  }, []);
+
+  const centerOnNode = useCallback(
+    (nodeId) => {
+      const p = positions[nodeId];
+      if (!p) return;
+      const targetScale = Math.max(transform.scale, 1.6);
+      setTransform({
+        scale: Math.min(MAX_SCALE, targetScale),
+        x: 460 - p.x * Math.min(MAX_SCALE, targetScale),
+        y: 280 - p.y * Math.min(MAX_SCALE, targetScale),
+      });
+    },
+    [positions, transform.scale]
+  );
+
+  // Convierte coordenadas de pantalla a coordenadas del viewBox (920x560)
+  const getSvgPoint = useCallback((clientX, clientY) => {
+    const svg = svgRef.current;
+    if (!svg) return { x: 460, y: 280 };
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * 920,
+      y: ((clientY - rect.top) / rect.height) * 560,
+    };
+  }, []);
+
+  const handleWheel = useCallback(
+    (e) => {
+      e.preventDefault();
+      const pt = getSvgPoint(e.clientX, e.clientY);
+      const factor = e.deltaY < 0 ? 1.14 : 0.88;
+      setTransform((prev) => {
+        const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor));
+        const ratio = nextScale / prev.scale;
+        return {
+          scale: nextScale,
+          x: pt.x - (pt.x - prev.x) * ratio,
+          y: pt.y - (pt.y - prev.y) * ratio,
+        };
+      });
+    },
+    [getSvgPoint]
+  );
+
+  const handleCanvasPointerDown = useCallback(
+    (e) => {
+      if (e.button !== 0) return;
+      interactionRef.current = {
+        mode: 'pan',
+        nodeId: null,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startTransformX: transform.x,
+        startTransformY: transform.y,
+        startNodeX: 0,
+        startNodeY: 0,
+        moved: false,
+      };
+      setIsPanning(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    [transform.x, transform.y]
+  );
+
+  const handleNodePointerDown = useCallback(
+    (e, nodeId) => {
+      e.stopPropagation();
+      if (e.button !== 0) return;
+      const p = positions[nodeId];
+      if (!p) return;
+      interactionRef.current = {
+        mode: 'node',
+        nodeId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startTransformX: transform.x,
+        startTransformY: transform.y,
+        startNodeX: p.x,
+        startNodeY: p.y,
+        moved: false,
+      };
+    },
+    [positions, transform.x, transform.y]
+  );
+
+  const handlePointerMove = useCallback(
+    (e) => {
+      const state = interactionRef.current;
+      if (!state.mode) return;
+
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const dxSvg = ((e.clientX - state.startClientX) / rect.width) * 920;
+      const dySvg = ((e.clientY - state.startClientY) / rect.height) * 560;
+
+      if (Math.abs(dxSvg) > 2 || Math.abs(dySvg) > 2) {
+        state.moved = true;
+      }
+
+      if (state.mode === 'pan') {
+        setTransform((prev) => ({
+          ...prev,
+          x: state.startTransformX + dxSvg,
+          y: state.startTransformY + dySvg,
+        }));
+      } else if (state.mode === 'node' && state.nodeId) {
+        setCustomPositions((prev) => ({
+          ...prev,
+          [state.nodeId]: {
+            x: state.startNodeX + dxSvg / transform.scale,
+            y: state.startNodeY + dySvg / transform.scale,
+          },
+        }));
+      }
+    },
+    [transform.scale]
+  );
+
+  const handlePointerUp = useCallback(() => {
+    interactionRef.current.mode = null;
+    setIsPanning(false);
+  }, []);
 
   const maxMetric = useMemo(() => {
     if (!graph || !graph.nodes.length) return 1;
@@ -176,15 +350,15 @@ export default function GraphPage({ onOpenDoc }) {
   }, [graph, selectedNodeId]);
 
   const selectedRelations = useMemo(() => {
-    if (!graph || !selectedNodeId) return { inSet: new Set(), outSet: new Set() };
+    if (!graph || !activeNodeId) return { inSet: new Set(), outSet: new Set() };
     const inSet = new Set();
     const outSet = new Set();
     for (const e of graph.edges) {
-      if (e.target === selectedNodeId) inSet.add(e.source);
-      if (e.source === selectedNodeId) outSet.add(e.target);
+      if (e.target === activeNodeId) inSet.add(e.source);
+      if (e.source === activeNodeId) outSet.add(e.target);
     }
     return { inSet, outSet };
-  }, [graph, selectedNodeId]);
+  }, [graph, activeNodeId]);
 
   if (loading) {
     return (
@@ -210,54 +384,54 @@ export default function GraphPage({ onOpenDoc }) {
     <div className="space-y-6">
       {/* Topology Audit Cards */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
-          <p className="text-xs text-slate-400">Nodos |V|</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-100">{graph.nodes.length}</p>
+        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
+          <p className="text-xs text-[#6B6B80]">Nodos |V|</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1A1A3E]">{graph.nodes.length}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
-          <p className="text-xs text-slate-400">Aristas HTML |E|</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-indigo-400">
+        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
+          <p className="text-xs text-[#6B6B80]">Aristas HTML |E|</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#6C4FE0]">
             {val.extracted_edges_count}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
-          <p className="text-xs text-slate-400">Planificadas (links.json)</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-200">
+        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
+          <p className="text-xs text-[#6B6B80]">Planificadas (links.json)</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1A1A3E]">
             {val.planned_edges_count}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
-          <p className="flex items-center gap-1 text-xs text-emerald-400">
+        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
+          <p className="flex items-center gap-1 text-xs text-emerald-600">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Coincidentes
           </p>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-400">
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-600">
             {val.matching_edges_count}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
-          <p className="flex items-center gap-1 text-xs text-amber-400">
+        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
+          <p className="flex items-center gap-1 text-xs text-[#6C4FE0]">
             <GitCompare className="h-3.5 w-3.5" />
             Faltantes / Extra
           </p>
-          <p className="mt-1 font-mono text-xl font-bold text-amber-300">
-            {val.missing_edges_count} <span className="text-slate-500">/</span>{' '}
+          <p className="mt-1 font-mono text-xl font-bold text-[#1A1A3E]">
+            {val.missing_edges_count} <span className="text-[#C8C8D0]">/</span>{' '}
             {val.extra_edges_count}
           </p>
         </div>
       </section>
 
       {/* Controls */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+      <section className="lift flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <div className="lift relative rounded-full">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6B80]" />
             <input
               type="text"
               value={nodeSearch}
               onChange={(e) => setNodeSearch(e.target.value)}
               placeholder="Filtrar nodo (ej. D001, React)..."
-              className="rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-indigo-500"
+              className="rounded-full bg-[#F5F3FF] py-1.5 pl-8 pr-4 text-xs text-[#1A1A3E] placeholder-[#6B6B80] outline-none"
             />
           </div>
 
@@ -303,10 +477,49 @@ export default function GraphPage({ onOpenDoc }) {
 
       {/* Graph Canvas + Inspector */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 lg:col-span-8">
+        <div className="relative rounded-3xl border border-[#D9D0F7] bg-[#F5F3FF] p-3 shadow-[0_8px_30px_rgba(108,79,224,0.08)] lg:col-span-8">
+          {/* Controles flotantes de Zoom y Vista */}
+          <div className="absolute right-5 top-5 z-10 flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1.5 shadow-lg backdrop-blur">
+            <button
+              type="button"
+              onClick={() => zoomBy(1.25)}
+              title="Acercar (Zoom In)"
+              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => zoomBy(0.8)}
+              title="Alejar (Zoom Out)"
+              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
+              title="Restablecer vista (Fit to screen)"
+              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            >
+              <Maximize2 className="h-4 w-4" />
+            </button>
+            <span className="px-1.5 font-mono text-[11px] text-slate-400">
+              {Math.round(transform.scale * 100)}%
+            </span>
+          </div>
+
           <svg
+            ref={svgRef}
             viewBox="0 0 920 560"
-            className="h-[460px] w-full rounded-xl bg-slate-950 sm:h-[540px]"
+            onWheel={handleWheel}
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerLeave={handlePointerUp}
+            className={`h-[460px] w-full touch-none rounded-xl bg-slate-950 sm:h-[540px] ${
+              isPanning ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
           >
             <defs>
               <marker
@@ -344,6 +557,7 @@ export default function GraphPage({ onOpenDoc }) {
               </marker>
             </defs>
 
+            <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
             {/* Edges */}
             {graph.edges.map((e, i) => {
               const p1 = positions[e.source];
@@ -352,15 +566,15 @@ export default function GraphPage({ onOpenDoc }) {
 
               const isVisible =
                 visibleNodeIds.has(e.source) && visibleNodeIds.has(e.target);
-              const isIncoming = selectedNodeId && e.target === selectedNodeId;
-              const isOutgoing = selectedNodeId && e.source === selectedNodeId;
+              const isIncoming = activeNodeId && e.target === activeNodeId;
+              const isOutgoing = activeNodeId && e.source === activeNodeId;
 
               let stroke = '#334155';
               let opacity = isVisible ? 0.4 : 0.07;
               let width = 1;
               let marker = 'url(#arrow-default)';
 
-              if (selectedNodeId) {
+              if (activeNodeId) {
                 if (isIncoming) {
                   stroke = '#34d399';
                   opacity = 0.9;
@@ -397,44 +611,57 @@ export default function GraphPage({ onOpenDoc }) {
               if (!p) return null;
               const isVisible = visibleNodeIds.has(n.id);
               const isSelected = selectedNodeId === n.id;
+              const isHovered = hoveredNodeId === n.id;
+              const isActive = activeNodeId === n.id;
               const isConnected =
                 selectedRelations.inSet.has(n.id) || selectedRelations.outSet.has(n.id);
               const ratio = (n[sizeMetric] || 0) / maxMetric;
               const radius = 6 + ratio * 14;
               const dimmed =
-                !isVisible || (selectedNodeId && !isSelected && !isConnected);
+                !isVisible || (activeNodeId && !isActive && !isConnected);
+              const showLabel =
+                transform.scale >= 0.6 || isActive || isConnected || graph.nodes.length <= 120;
 
               return (
                 <g
                   key={n.id}
                   transform={`translate(${p.x}, ${p.y})`}
-                  onClick={() => setSelectedNodeId(isSelected ? null : n.id)}
+                  onPointerDown={(e) => handleNodePointerDown(e, n.id)}
+                  onMouseEnter={() => setHoveredNodeId(n.id)}
+                  onMouseLeave={() => setHoveredNodeId(null)}
+                  onClick={() => {
+                    if (interactionRef.current.moved) return;
+                    setSelectedNodeId(isSelected ? null : n.id);
+                  }}
                   className="cursor-pointer"
-                  opacity={dimmed ? 0.2 : 1}
+                  opacity={dimmed ? 0.18 : 1}
                 >
                   <circle
                     r={radius}
                     fill={getCategoryColor(n.category)}
-                    stroke={isSelected ? '#ffffff' : '#0f172a'}
-                    strokeWidth={isSelected ? 2.5 : 1.5}
+                    stroke={isSelected || isHovered ? '#ffffff' : '#0f172a'}
+                    strokeWidth={isSelected || isHovered ? 2.5 : 1.5}
                   />
-                  <text
-                    y={radius + 11}
-                    textAnchor="middle"
-                    className="fill-slate-300 font-mono text-[9px] select-none"
-                  >
-                    {n.id}
-                  </text>
+                  {showLabel && (
+                    <text
+                      y={radius + 11}
+                      textAnchor="middle"
+                      className="fill-slate-300 font-mono text-[9px] select-none"
+                    >
+                      {n.id}
+                    </text>
+                  )}
                   <title>{`${n.id}: ${n.title} (${n.category})`}</title>
                 </g>
               );
             })}
+            </g>
           </svg>
 
           {/* Category Legend */}
           <div className="mt-3 flex flex-wrap gap-3 px-2">
             {categories.map((cat) => (
-              <div key={cat} className="flex items-center gap-1.5 text-xs text-slate-300">
+              <div key={cat} className="flex items-center gap-1.5 text-xs font-medium text-[#1A1A3E]">
                 <span
                   className="h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: getCategoryColor(cat) }}
@@ -446,14 +673,14 @@ export default function GraphPage({ onOpenDoc }) {
         </div>
 
         {/* Node Inspector */}
-        <aside className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 lg:col-span-4">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <Network className="h-4 w-4 text-indigo-400" />
+        <aside className="lift rounded-3xl border border-[#D9D0F7] bg-[#F5F3FF] p-5 shadow-[0_8px_30px_rgba(108,79,224,0.08)] lg:col-span-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-[#1A1A3E]">
+            <Network className="h-4 w-4 text-[#6C4FE0]" />
             Inspector de Nodo
           </h3>
 
           {!selectedNode ? (
-            <p className="mt-4 text-sm text-slate-400">
+            <p className="mt-4 text-sm text-[#6B6B80]">
               Haz clic sobre cualquier nodo del grafo para resaltar sus enlaces entrantes (
               <span className="text-emerald-400">verde</span>) y salientes (
               <span className="text-amber-400">ámbar</span>) y consultar sus métricas.
@@ -508,14 +735,24 @@ export default function GraphPage({ onOpenDoc }) {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onOpenDoc(selectedNode.id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-400"
-              >
-                <span>Ver detalle completo del documento</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => centerOnNode(selectedNode.id)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                >
+                  <Crosshair className="h-3.5 w-3.5 text-indigo-400" />
+                  <span>Centrar cámara en este nodo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenDoc(selectedNode.id)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-400"
+                >
+                  <span>Ver detalle completo del documento</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           )}
         </aside>

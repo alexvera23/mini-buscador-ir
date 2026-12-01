@@ -43,7 +43,7 @@ export default function MainLayout({ activeTab, onChangeTab, children }) {
   const currentItem = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
+    <div className="min-h-screen bg-gradient-to-br from-[#F0EFF8] to-[#F7F4F2] text-[#1A1A3E] flex">
       <Sidebar
         activeTab={activeTab}
         onChangeTab={onChangeTab}
@@ -52,12 +52,12 @@ export default function MainLayout({ activeTab, onChangeTab, children }) {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Navbar superior */}
-        <header className="h-16 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        {/* Navbar superior luminosa en píldora */}
+        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-[#6C4FE0]/10 px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+              className="lift lg:hidden p-2 rounded-xl bg-[#6C4FE0] text-white hover:bg-[#8B6DF2]"
               aria-label="Abrir menú"
             >
               <Menu className="w-5 h-5" />
@@ -80,10 +80,10 @@ export default function MainLayout({ activeTab, onChangeTab, children }) {
           {/* Indicadores derechos del Navbar */}
           <div className="flex items-center gap-3 shrink-0">
             {corpusSummary && (
-              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/70 text-xs font-mono text-slate-300">
-                <Database className="w-3.5 h-3.5 text-indigo-400" />
+              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C6F998]/80 border border-[#A3F063] text-xs font-mono text-[#164212]">
+                <Database className="w-3.5 h-3.5 text-[#164212]" />
                 <span>{corpusSummary.docs} docs</span>
-                <span className="text-slate-600">·</span>
+                <span className="opacity-40">·</span>
                 <span>{corpusSummary.edges} enlaces</span>
               </div>
             )}
@@ -92,11 +92,11 @@ export default function MainLayout({ activeTab, onChangeTab, children }) {
               href={`http://${window.location.hostname}:8000/docs`}
               target="_blank"
               rel="noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-300 hover:text-white transition"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#C6F998]/80 hover:bg-[#A3F063] border border-[#A3F063] text-xs font-medium text-[#164212] transition"
               title="Abrir documentación OpenAPI / Swagger"
             >
               <span>API Docs</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
+              <ExternalLink className="w-3 h-3 text-[#164212]" />
             </a>
 
             {/* Estado FastAPI */}
