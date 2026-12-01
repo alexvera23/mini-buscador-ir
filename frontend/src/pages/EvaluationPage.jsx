@@ -1,4 +1,3 @@
-
 import { useEffect, useState, Fragment } from 'react';
 import { BarChart3, CheckCircle2, ChevronDown, ChevronRight, Sliders } from 'lucide-react';
 import { evaluateEngine } from '../services/api';
@@ -43,23 +42,23 @@ export default function EvaluationPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
-          <BarChart3 className="w-6 h-6 text-indigo-400" />
-          Evaluación Experimental: Textual vs. Híbrido
+      <header className="border-b border-[#0a0a0a]/12 pb-4">
+        <h1 className="font-display text-3xl tracking-wider text-[#0a0a0a] flex items-center gap-2 sm:text-4xl">
+          <BarChart3 className="w-6 h-6 text-[#e63946]" />
+          Evaluación Experimental: <span className="text-[#e63946]">Textual vs. Híbrido</span>
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[#7a7065] mt-1">
           Comparación sobre {data?.total_queries ?? 10} consultas curadas y {data?.corpus_size ?? 40} documentos mediante matrices de contingencia.
         </p>
       </header>
 
-      <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <section className="bg-[#ede9df] border border-[#0a0a0a]/15 p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
           <div className="flex justify-between text-sm mb-2">
-            <span className="text-slate-300 font-medium flex items-center gap-1.5">
-              <Sliders className="w-4 h-4 text-indigo-400" /> Peso Textual (α)
+            <span className="text-[#0a0a0a] font-medium flex items-center gap-1.5">
+              <Sliders className="w-4 h-4 text-[#e63946]" /> Peso Textual (α)
             </span>
-            <span className="font-mono text-indigo-400 font-semibold">{alpha.toFixed(2)}</span>
+            <span className="font-mono text-[#e63946] font-semibold">{alpha.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -68,22 +67,24 @@ export default function EvaluationPage() {
             step="0.05"
             value={alpha}
             onChange={(e) => setAlpha(parseFloat(e.target.value))}
-            className="w-full accent-indigo-500 cursor-pointer"
+            className="w-full accent-[#e63946] cursor-pointer"
           />
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs font-mono text-[#7a7065] mt-1">
             {Math.round(alpha * 100)}% TF-IDF + {Math.round((1 - alpha) * 100)}% PageRank
           </p>
         </div>
 
         <div>
-          <label className="block text-sm text-slate-300 font-medium mb-2">Corte Top-K (P@K)</label>
+          <label className="block text-sm text-[#0a0a0a] font-medium mb-2">Corte Top-K (P@K)</label>
           <div className="flex gap-2">
             {[1, 3, 5, 10].map((val) => (
               <button
                 key={val}
                 onClick={() => setK(val)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition ${
-                  k === val ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                className={`px-3 py-1.5 border text-xs font-mono font-semibold transition ${
+                  k === val
+                    ? 'border-[#0a0a0a] bg-[#0a0a0a] text-[#f4f0e8]'
+                    : 'border-[#0a0a0a]/15 bg-[#f4f0e8] text-[#7a7065] hover:border-[#c9a84c] hover:text-[#0a0a0a]'
                 }`}
               >
                 K={val}
@@ -93,14 +94,16 @@ export default function EvaluationPage() {
         </div>
 
         <div>
-          <label className="block text-sm text-slate-300 font-medium mb-2">Factor β (F-Measure)</label>
+          <label className="block text-sm text-[#0a0a0a] font-medium mb-2">Factor β (F-Measure)</label>
           <div className="flex gap-2">
             {[0.5, 1.0, 2.0].map((val) => (
               <button
                 key={val}
                 onClick={() => setBeta(val)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition ${
-                  beta === val ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                className={`px-3 py-1.5 border text-xs font-mono font-semibold transition ${
+                  beta === val
+                    ? 'border-[#e63946] bg-[#e63946] text-white'
+                    : 'border-[#0a0a0a]/15 bg-[#f4f0e8] text-[#7a7065] hover:border-[#c9a84c] hover:text-[#0a0a0a]'
                 }`}
               >
                 β={val}
@@ -111,17 +114,17 @@ export default function EvaluationPage() {
       </section>
 
       {error && (
-        <div className="bg-rose-950/50 border border-rose-800 text-rose-300 p-4 rounded-xl text-sm">
+        <div className="bg-[#e63946]/10 border border-[#e63946] text-[#8b0f06] p-4 text-sm">
           Error al evaluar: {error}
         </div>
       )}
 
       {loading && !data ? (
-        <div className="text-center py-12 text-slate-400 text-sm">Calculando métricas...</div>
+        <div className="text-center py-12 text-[#7a7065] font-mono text-sm">Calculando métricas...</div>
       ) : (
         data && (
           <>
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 border border-[#0a0a0a]/12 bg-[#0a0a0a]/12 gap-px">
               {metricsConfig.map(({ key, label }) => {
                 const tfidfVal = data.tfidf[key] ?? 0;
                 const hybridVal = data.hybrid[key] ?? 0;
@@ -129,21 +132,21 @@ export default function EvaluationPage() {
                 const deltaPct = (delta * 100).toFixed(2);
 
                 return (
-                  <div key={key} className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-                    <span className="text-xs font-medium text-slate-400">{label}</span>
+                  <div key={key} className="bg-[#f4f0e8] p-4 flex flex-col justify-between transition hover:bg-[#ede9df]">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#7a7065]">{label}</span>
                     <div className="mt-3 space-y-1.5">
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xs text-slate-500">TF-IDF:</span>
-                        <span className="font-mono text-sm text-slate-200">{(tfidfVal * 100).toFixed(2)}%</span>
+                        <span className="text-xs text-[#7a7065]">TF-IDF:</span>
+                        <span className="font-mono text-sm text-[#0a0a0a]">{(tfidfVal * 100).toFixed(2)}%</span>
                       </div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xs text-indigo-400">Híbrido:</span>
-                        <span className="font-mono text-base font-bold text-white">{(hybridVal * 100).toFixed(2)}%</span>
+                        <span className="text-xs font-medium text-[#1d6fa4]">Híbrido:</span>
+                        <span className="font-mono text-base font-bold text-[#1d6fa4]">{(hybridVal * 100).toFixed(2)}%</span>
                       </div>
                     </div>
-                    <div className="mt-3 pt-2 border-t border-slate-800 flex justify-between items-center text-xs font-mono">
-                      <span className="text-slate-500">Δ Híbrido:</span>
-                      <span className={delta > 0.0001 ? 'text-emerald-400' : delta < -0.0001 ? 'text-amber-400' : 'text-slate-400'}>
+                    <div className="mt-3 pt-2 border-t border-[#0a0a0a]/10 flex justify-between items-center text-xs font-mono">
+                      <span className="text-[#7a7065]">Δ Híbrido:</span>
+                      <span className={delta > 0.0001 ? 'font-semibold text-emerald-700' : delta < -0.0001 ? 'font-semibold text-[#e63946]' : 'text-[#7a7065]'}>
                         {delta > 0 ? `+${deltaPct}%` : `${deltaPct}%`}
                       </span>
                     </div>
@@ -152,16 +155,16 @@ export default function EvaluationPage() {
               })}
             </section>
 
-            <section className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-              <div className="p-5 border-b border-slate-800">
-                <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <section className="bg-white border border-[#0a0a0a]/15 overflow-hidden">
+              <div className="p-5 border-b border-[#0a0a0a]/12 bg-[#ede9df]">
+                <h2 className="font-mono text-xs uppercase tracking-widest font-semibold text-[#0a0a0a] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#1d6fa4]" />
                   Desglose por Consulta y Matriz de Contingencia (Haz clic para expandir)
                 </h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-950/60 text-slate-400 text-xs uppercase">
+                  <thead className="bg-[#f4f0e8] border-b border-[#0a0a0a]/12 text-[#7a7065] font-mono text-xs uppercase">
                     <tr>
                       <th className="py-3 px-4">ID</th>
                       <th className="py-3 px-4">Consulta</th>
@@ -171,7 +174,7 @@ export default function EvaluationPage() {
                       <th className="py-3 px-4 text-right">P@{k} (Híbrido)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-[#0a0a0a]/10">
                     {data.hybrid.per_query.map((hq, idx) => {
                       const tq = data.tfidf.per_query[idx];
                       const isOpen = expandedQuery === hq.query_id;
@@ -180,38 +183,38 @@ export default function EvaluationPage() {
                         <Fragment key={hq.query_id}>
                           <tr
                             onClick={() => setExpandedQuery(isOpen ? null : hq.query_id)}
-                            className="hover:bg-slate-800/50 cursor-pointer transition"
+                            className="hover:bg-[#ede9df]/60 cursor-pointer transition"
                           >
-                            <td className="py-3 px-4 font-mono text-indigo-400 flex items-center gap-1.5">
-                              {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                            <td className="py-3 px-4 font-mono font-semibold text-[#e63946] flex items-center gap-1.5">
+                              {isOpen ? <ChevronDown className="w-4 h-4 text-[#0a0a0a]" /> : <ChevronRight className="w-4 h-4 text-[#7a7065]" />}
                               {hq.query_id}
                             </td>
-                            <td className="py-3 px-4 text-slate-200 font-medium">{hq.query}</td>
-                            <td className="py-3 px-4 text-center font-mono text-slate-400">{hq.relevant_count}</td>
-                            <td className="py-3 px-4 text-right font-mono text-slate-300">{(tq.f1 * 100).toFixed(1)}%</td>
-                            <td className="py-3 px-4 text-right font-mono font-semibold text-white">{(hq.f1 * 100).toFixed(1)}%</td>
-                            <td className="py-3 px-4 text-right font-mono text-emerald-400">{(hq.precision_at_k * 100).toFixed(1)}%</td>
+                            <td className="py-3 px-4 text-[#0a0a0a] font-medium">{hq.query}</td>
+                            <td className="py-3 px-4 text-center font-mono text-[#7a7065]">{hq.relevant_count}</td>
+                            <td className="py-3 px-4 text-right font-mono text-[#0a0a0a]">{(tq.f1 * 100).toFixed(1)}%</td>
+                            <td className="py-3 px-4 text-right font-mono font-semibold text-[#1d6fa4]">{(hq.f1 * 100).toFixed(1)}%</td>
+                            <td className="py-3 px-4 text-right font-mono text-emerald-700">{(hq.precision_at_k * 100).toFixed(1)}%</td>
                           </tr>
                           {isOpen && (
-                            <tr className="bg-slate-950/70">
+                            <tr className="bg-[#f4f0e8]">
                               <td colSpan={6} className="p-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                                  <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
-                                    <p className="font-semibold text-slate-300 mb-2">Matriz de Contingencia — Solo TF-IDF</p>
+                                  <div className="bg-white border border-[#0a0a0a]/12 p-3">
+                                    <p className="font-mono text-[11px] uppercase tracking-wider font-semibold text-[#0a0a0a] mb-2">Matriz de Contingencia — Solo TF-IDF</p>
                                     <div className="grid grid-cols-4 gap-2 text-center font-mono">
-                                      <div className="bg-emerald-950/60 border border-emerald-800/60 p-2 rounded text-emerald-400 font-bold">VP: {tq.contingency.tp}</div>
-                                      <div className="bg-amber-950/60 border border-amber-800/60 p-2 rounded text-amber-400 font-bold">FP: {tq.contingency.fp}</div>
-                                      <div className="bg-rose-950/60 border border-rose-800/60 p-2 rounded text-rose-400 font-bold">FN: {tq.contingency.fn}</div>
-                                      <div className="bg-slate-800 p-2 rounded text-slate-300 font-bold">VN: {tq.contingency.tn}</div>
+                                      <div className="bg-emerald-50 border border-emerald-200 p-2 text-emerald-800 font-bold">VP: {tq.contingency.tp}</div>
+                                      <div className="bg-amber-50 border border-amber-200 p-2 text-amber-800 font-bold">FP: {tq.contingency.fp}</div>
+                                      <div className="bg-rose-50 border border-rose-200 p-2 text-[#8b0f06] font-bold">FN: {tq.contingency.fn}</div>
+                                      <div className="bg-[#ede9df] border border-[#0a0a0a]/10 p-2 text-[#0a0a0a] font-bold">VN: {tq.contingency.tn}</div>
                                     </div>
                                   </div>
-                                  <div className="bg-slate-900 border border-slate-800 rounded-lg p-3">
-                                    <p className="font-semibold text-indigo-300 mb-2">Matriz de Contingencia — Ranking Híbrido</p>
+                                  <div className="bg-white border border-[#0a0a0a]/12 p-3">
+                                    <p className="font-mono text-[11px] uppercase tracking-wider font-semibold text-[#1d6fa4] mb-2">Matriz de Contingencia — Ranking Híbrido</p>
                                     <div className="grid grid-cols-4 gap-2 text-center font-mono">
-                                      <div className="bg-emerald-950/60 border border-emerald-800/60 p-2 rounded text-emerald-400 font-bold">VP: {hq.contingency.tp}</div>
-                                      <div className="bg-amber-950/60 border border-amber-800/60 p-2 rounded text-amber-400 font-bold">FP: {hq.contingency.fp}</div>
-                                      <div className="bg-rose-950/60 border border-rose-800/60 p-2 rounded text-rose-400 font-bold">FN: {hq.contingency.fn}</div>
-                                      <div className="bg-slate-800 p-2 rounded text-slate-300 font-bold">VN: {hq.contingency.tn}</div>
+                                      <div className="bg-emerald-50 border border-emerald-200 p-2 text-emerald-800 font-bold">VP: {hq.contingency.tp}</div>
+                                      <div className="bg-amber-50 border border-amber-200 p-2 text-amber-800 font-bold">FP: {hq.contingency.fp}</div>
+                                      <div className="bg-rose-50 border border-rose-200 p-2 text-[#8b0f06] font-bold">FN: {hq.contingency.fn}</div>
+                                      <div className="bg-[#ede9df] border border-[#0a0a0a]/10 p-2 text-[#0a0a0a] font-bold">VN: {hq.contingency.tn}</div>
                                     </div>
                                   </div>
                                 </div>

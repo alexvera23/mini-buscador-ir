@@ -1,9 +1,9 @@
 const VARIANT_STYLES = {
-  tfidf: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300',
-  pagerank: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  authority: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
-  hub: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-  combined: 'border-violet-500/30 bg-violet-500/15 text-violet-200',
+  tfidf: 'border-[#0a0a0a]/15 bg-[#ede9df] text-[#0a0a0a]',
+  pagerank: 'border-[#c9a84c]/50 bg-[#c9a84c]/15 text-[#7a5b14]',
+  authority: 'border-[#1d6fa4]/35 bg-[#1d6fa4]/10 text-[#1d6fa4]',
+  hub: 'border-[#e63946]/35 bg-[#e63946]/10 text-[#8b0f06]',
+  combined: 'border-[#0a0a0a] bg-[#0a0a0a] text-[#f4f0e8]',
 };
 
 export default function ScoreBadge({ label, value, variant = 'tfidf', precision = 4 }) {
@@ -12,7 +12,7 @@ export default function ScoreBadge({ label, value, variant = 'tfidf', precision 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${style}`}
+      className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs font-medium ${style}`}
     >
       <span className="opacity-75">{label}</span>
       <span className="font-mono font-semibold">{formatted}</span>

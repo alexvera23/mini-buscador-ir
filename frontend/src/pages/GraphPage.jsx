@@ -17,21 +17,21 @@ import { getGraph } from '../services/api';
 import ScoreBadge from '../components/ScoreBadge';
 
 const CATEGORY_COLORS = {
-  'Fundamentos de la web': '#6366f1',
-  Frontend: '#10b981',
-  Backend: '#06b6d4',
-  'Bases de datos': '#f59e0b',
-  Herramientas: '#ec4899',
-  'APIs y protocolos': '#ec4899',
-  'Arquitectura de software': '#8b5cf6',
-  'Testing y calidad': '#3b82f6',
-  'Seguridad web': '#ef4444',
-  'DevOps e infraestructura': '#14b8a6',
-  'Ecosistema web y tendencias': '#a855f7',
+  'Fundamentos de la web': '#e63946',
+  Frontend: '#1d6fa4',
+  Backend: '#2a9d8f',
+  'Bases de datos': '#c9a84c',
+  Herramientas: '#8b0f06',
+  'APIs y protocolos': '#6d4c41',
+  'Arquitectura de software': '#4a5568',
+  'Testing y calidad': '#2b6cb0',
+  'Seguridad web': '#b91c1c',
+  'DevOps e infraestructura': '#0f766e',
+  'Ecosistema web y tendencias': '#7c3aed',
 };
 
 function getCategoryColor(category) {
-  return CATEGORY_COLORS[category] || '#94a3b8';
+  return CATEGORY_COLORS[category] || '#7a7065';
 }
 
 function computeForceLayout(nodes, edges, width = 920, height = 560) {
@@ -362,16 +362,16 @@ export default function GraphPage({ onOpenDoc }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-slate-400">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
-        <p className="mt-3 text-sm">Calculando topología del grafo y métricas...</p>
+      <div className="flex flex-col items-center justify-center py-24 text-[#7a7065]">
+        <Loader2 className="h-8 w-8 animate-spin text-[#e63946]" />
+        <p className="mt-3 font-mono text-xs uppercase tracking-wider">Calculando topología del grafo y métricas...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+      <div className="flex items-center gap-3 border border-[#e63946] bg-[#e63946]/10 p-4 text-sm text-[#8b0f06]">
         <AlertCircle className="h-5 w-5 shrink-0" />
         <span>{error}</span>
       </div>
@@ -383,64 +383,64 @@ export default function GraphPage({ onOpenDoc }) {
   return (
     <div className="space-y-6">
       {/* Topology Audit Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
-          <p className="text-xs text-[#6B6B80]">Nodos |V|</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1A1A3E]">{graph.nodes.length}</p>
+      <section className="grid border border-[#0a0a0a]/12 bg-[#0a0a0a]/12 gap-px sm:grid-cols-2 lg:grid-cols-5">
+        <div className="bg-[#f4f0e8] p-4 transition hover:bg-[#ede9df]">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-[#7a7065]">Nodos |V|</p>
+          <p className="font-display mt-1 text-3xl leading-none text-[#0a0a0a]">{graph.nodes.length}</p>
         </div>
-        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
-          <p className="text-xs text-[#6B6B80]">Aristas HTML |E|</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#6C4FE0]">
+        <div className="bg-[#f4f0e8] p-4 transition hover:bg-[#ede9df]">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-[#7a7065]">Aristas HTML |E|</p>
+          <p className="font-display mt-1 text-3xl leading-none text-[#e63946]">
             {val.extracted_edges_count}
           </p>
         </div>
-        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
-          <p className="text-xs text-[#6B6B80]">Planificadas (links.json)</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#1A1A3E]">
+        <div className="bg-[#f4f0e8] p-4 transition hover:bg-[#ede9df]">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-[#7a7065]">Planificadas (links.json)</p>
+          <p className="font-display mt-1 text-3xl leading-none text-[#0a0a0a]">
             {val.planned_edges_count}
           </p>
         </div>
-        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
-          <p className="flex items-center gap-1 text-xs text-emerald-600">
+        <div className="bg-[#f4f0e8] p-4 transition hover:bg-[#ede9df]">
+          <p className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-[#1d6fa4]">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Coincidentes
           </p>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-600">
+          <p className="font-display mt-1 text-3xl leading-none text-[#1d6fa4]">
             {val.matching_edges_count}
           </p>
         </div>
-        <div className="lift rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
-          <p className="flex items-center gap-1 text-xs text-[#6C4FE0]">
-            <GitCompare className="h-3.5 w-3.5" />
+        <div className="bg-[#f4f0e8] p-4 transition hover:bg-[#ede9df]">
+          <p className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-[#7a5b14]">
+            <GitCompare className="h-3.5 w-3.5 text-[#c9a84c]" />
             Faltantes / Extra
           </p>
-          <p className="mt-1 font-mono text-xl font-bold text-[#1A1A3E]">
-            {val.missing_edges_count} <span className="text-[#C8C8D0]">/</span>{' '}
+          <p className="font-display mt-1 text-3xl leading-none text-[#0a0a0a]">
+            {val.missing_edges_count} <span className="text-[#7a7065]">/</span>{' '}
             {val.extra_edges_count}
           </p>
         </div>
       </section>
 
       {/* Controls */}
-      <section className="lift flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white p-4 shadow-[0_8px_30px_rgba(108,79,224,0.08)]">
+      <section className="flex flex-wrap items-center justify-between gap-4 border border-[#0a0a0a]/12 bg-[#ede9df] p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="lift relative rounded-full">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6B80]" />
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7a7065]" />
             <input
               type="text"
               value={nodeSearch}
               onChange={(e) => setNodeSearch(e.target.value)}
               placeholder="Filtrar nodo (ej. D001, React)..."
-              className="rounded-full bg-[#F5F3FF] py-1.5 pl-8 pr-4 text-xs text-[#1A1A3E] placeholder-[#6B6B80] outline-none"
+              className="border border-[#0a0a0a]/20 bg-white py-1.5 pl-8 pr-4 text-xs text-[#0a0a0a] placeholder-[#7a7065] outline-none focus:border-[#0a0a0a]"
             />
           </div>
 
           <div className="flex items-center gap-1.5">
-            <Filter className="h-3.5 w-3.5 text-slate-400" />
+            <Filter className="h-3.5 w-3.5 text-[#7a7065]" />
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 outline-none"
+              className="border border-[#0a0a0a]/20 bg-white px-2.5 py-1.5 text-xs text-[#0a0a0a] outline-none"
             >
               <option value="ALL">Todas las categorías ({graph.nodes.length})</option>
               {categories.map((c) => (
@@ -453,7 +453,7 @@ export default function GraphPage({ onOpenDoc }) {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-400">Tamaño por:</span>
+          <span className="font-mono uppercase tracking-wider text-[#7a7065]">Tamaño por:</span>
           {[
             { id: 'pagerank', label: 'PageRank' },
             { id: 'authority_score', label: 'HITS Authority' },
@@ -463,10 +463,10 @@ export default function GraphPage({ onOpenDoc }) {
               key={m.id}
               type="button"
               onClick={() => setSizeMetric(m.id)}
-              className={`rounded-lg border px-2.5 py-1 font-medium transition ${
+              className={`border px-2.5 py-1 font-medium transition ${
                 sizeMetric === m.id
-                  ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                  : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'
+                  ? 'border-[#0a0a0a] bg-[#0a0a0a] text-[#f4f0e8]'
+                  : 'border-[#0a0a0a]/15 bg-[#f4f0e8] text-[#7a7065] hover:border-[#c9a84c] hover:text-[#0a0a0a]'
               }`}
             >
               {m.label}
@@ -477,14 +477,14 @@ export default function GraphPage({ onOpenDoc }) {
 
       {/* Graph Canvas + Inspector */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="relative rounded-3xl border border-[#D9D0F7] bg-[#F5F3FF] p-3 shadow-[0_8px_30px_rgba(108,79,224,0.08)] lg:col-span-8">
+        <div className="relative border border-[#0a0a0a]/15 bg-white p-3 lg:col-span-8">
           {/* Controles flotantes de Zoom y Vista */}
-          <div className="absolute right-5 top-5 z-10 flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 p-1.5 shadow-lg backdrop-blur">
+          <div className="absolute right-5 top-5 z-10 flex items-center gap-1.5 border border-[#0a0a0a]/15 bg-[#f4f0e8]/95 p-1.5 shadow-md backdrop-blur">
             <button
               type="button"
               onClick={() => zoomBy(1.25)}
               title="Acercar (Zoom In)"
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              className="p-1.5 text-[#0a0a0a] transition hover:bg-[#0a0a0a] hover:text-[#f4f0e8]"
             >
               <ZoomIn className="h-4 w-4" />
             </button>
@@ -492,7 +492,7 @@ export default function GraphPage({ onOpenDoc }) {
               type="button"
               onClick={() => zoomBy(0.8)}
               title="Alejar (Zoom Out)"
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              className="p-1.5 text-[#0a0a0a] transition hover:bg-[#0a0a0a] hover:text-[#f4f0e8]"
             >
               <ZoomOut className="h-4 w-4" />
             </button>
@@ -500,11 +500,11 @@ export default function GraphPage({ onOpenDoc }) {
               type="button"
               onClick={resetView}
               title="Restablecer vista (Fit to screen)"
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              className="p-1.5 text-[#0a0a0a] transition hover:bg-[#0a0a0a] hover:text-[#f4f0e8]"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
-            <span className="px-1.5 font-mono text-[11px] text-slate-400">
+            <span className="px-1.5 font-mono text-[11px] text-[#7a7065]">
               {Math.round(transform.scale * 100)}%
             </span>
           </div>
@@ -517,7 +517,7 @@ export default function GraphPage({ onOpenDoc }) {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
-            className={`h-[460px] w-full touch-none rounded-xl bg-slate-950 sm:h-[540px] ${
+            className={`h-[460px] w-full touch-none border border-[#0a0a0a]/10 bg-[#f4f0e8] sm:h-[540px] ${
               isPanning ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
@@ -531,7 +531,7 @@ export default function GraphPage({ onOpenDoc }) {
                 markerHeight="5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7a7065" />
               </marker>
               <marker
                 id="arrow-in"
@@ -542,7 +542,7 @@ export default function GraphPage({ onOpenDoc }) {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d6fa4" />
               </marker>
               <marker
                 id="arrow-out"
@@ -553,7 +553,7 @@ export default function GraphPage({ onOpenDoc }) {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#e63946" />
               </marker>
             </defs>
 
@@ -569,19 +569,19 @@ export default function GraphPage({ onOpenDoc }) {
               const isIncoming = activeNodeId && e.target === activeNodeId;
               const isOutgoing = activeNodeId && e.source === activeNodeId;
 
-              let stroke = '#334155';
-              let opacity = isVisible ? 0.4 : 0.07;
+              let stroke = '#7a7065';
+              let opacity = isVisible ? 0.35 : 0.06;
               let width = 1;
               let marker = 'url(#arrow-default)';
 
               if (activeNodeId) {
                 if (isIncoming) {
-                  stroke = '#34d399';
+                  stroke = '#1d6fa4';
                   opacity = 0.9;
                   width = 2;
                   marker = 'url(#arrow-in)';
                 } else if (isOutgoing) {
-                  stroke = '#fbbf24';
+                  stroke = '#e63946';
                   opacity = 0.9;
                   width = 2;
                   marker = 'url(#arrow-out)';
@@ -639,14 +639,14 @@ export default function GraphPage({ onOpenDoc }) {
                   <circle
                     r={radius}
                     fill={getCategoryColor(n.category)}
-                    stroke={isSelected || isHovered ? '#ffffff' : '#0f172a'}
-                    strokeWidth={isSelected || isHovered ? 2.5 : 1.5}
+                    stroke={isSelected || isHovered ? '#0a0a0a' : '#f4f0e8'}
+                    strokeWidth={isSelected || isHovered ? 3 : 1.5}
                   />
                   {showLabel && (
                     <text
                       y={radius + 11}
                       textAnchor="middle"
-                      className="fill-slate-300 font-mono text-[9px] select-none"
+                      className="fill-[#0a0a0a] font-mono text-[9px] font-medium select-none"
                     >
                       {n.id}
                     </text>
@@ -661,9 +661,9 @@ export default function GraphPage({ onOpenDoc }) {
           {/* Category Legend */}
           <div className="mt-3 flex flex-wrap gap-3 px-2">
             {categories.map((cat) => (
-              <div key={cat} className="flex items-center gap-1.5 text-xs font-medium text-[#1A1A3E]">
+              <div key={cat} className="flex items-center gap-1.5 text-xs font-medium text-[#0a0a0a]">
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2.5 w-2.5 rounded-full border border-[#0a0a0a]/20"
                   style={{ backgroundColor: getCategoryColor(cat) }}
                 />
                 <span>{cat}</span>
@@ -673,28 +673,28 @@ export default function GraphPage({ onOpenDoc }) {
         </div>
 
         {/* Node Inspector */}
-        <aside className="lift rounded-3xl border border-[#D9D0F7] bg-[#F5F3FF] p-5 shadow-[0_8px_30px_rgba(108,79,224,0.08)] lg:col-span-4">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-[#1A1A3E]">
-            <Network className="h-4 w-4 text-[#6C4FE0]" />
+        <aside className="lift border border-[#0a0a0a]/15 bg-[#ede9df] p-5 lg:col-span-4">
+          <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#0a0a0a]">
+            <Network className="h-4 w-4 text-[#e63946]" />
             Inspector de Nodo
           </h3>
 
           {!selectedNode ? (
-            <p className="mt-4 text-sm text-[#6B6B80]">
+            <p className="mt-4 text-sm text-[#7a7065]">
               Haz clic sobre cualquier nodo del grafo para resaltar sus enlaces entrantes (
-              <span className="text-emerald-400">verde</span>) y salientes (
-              <span className="text-amber-400">ámbar</span>) y consultar sus métricas.
+              <span className="font-semibold text-[#1d6fa4]">azul</span>) y salientes (
+              <span className="font-semibold text-[#e63946]">carmesí</span>) y consultar sus métricas.
             </p>
           ) : (
             <div className="mt-4 space-y-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs font-bold text-indigo-300">
+                  <span className="bg-[#0a0a0a] px-2 py-0.5 font-mono text-xs font-bold text-[#f4f0e8]">
                     {selectedNode.id}
                   </span>
-                  <span className="text-xs text-slate-400">{selectedNode.category}</span>
+                  <span className="font-mono text-xs text-[#7a7065]">{selectedNode.category}</span>
                 </div>
-                <h4 className="mt-2 text-base font-semibold text-slate-100">
+                <h4 className="mt-2 text-base font-bold text-[#0a0a0a]">
                   {selectedNode.title}
                 </h4>
               </div>
@@ -720,16 +720,16 @@ export default function GraphPage({ onOpenDoc }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+              <div className="grid grid-cols-2 gap-3 border border-[#0a0a0a]/12 bg-[#f4f0e8] p-3 text-xs">
                 <div>
-                  <span className="text-slate-400">Grado Entrada</span>
-                  <p className="mt-0.5 font-mono text-lg font-bold text-emerald-400">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#7a7065]">Grado Entrada</span>
+                  <p className="font-display mt-0.5 text-3xl leading-none text-[#1d6fa4]">
                     {selectedNode.in_degree}
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Grado Salida</span>
-                  <p className="mt-0.5 font-mono text-lg font-bold text-amber-400">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#7a7065]">Grado Salida</span>
+                  <p className="font-display mt-0.5 text-3xl leading-none text-[#e63946]">
                     {selectedNode.out_degree}
                   </p>
                 </div>
@@ -739,15 +739,15 @@ export default function GraphPage({ onOpenDoc }) {
                 <button
                   type="button"
                   onClick={() => centerOnNode(selectedNode.id)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                  className="inline-flex w-full items-center justify-center gap-2 border border-[#0a0a0a]/20 bg-[#f4f0e8] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#0a0a0a] transition hover:border-[#0a0a0a] hover:bg-white"
                 >
-                  <Crosshair className="h-3.5 w-3.5 text-indigo-400" />
+                  <Crosshair className="h-3.5 w-3.5 text-[#e63946]" />
                   <span>Centrar cámara en este nodo</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenDoc(selectedNode.id)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-400"
+                  className="inline-flex w-full items-center justify-center gap-2 bg-[#0a0a0a] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#f4f0e8] transition hover:bg-[#e63946]"
                 >
                   <span>Ver detalle completo del documento</span>
                   <ExternalLink className="h-3.5 w-3.5" />
