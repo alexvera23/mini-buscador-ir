@@ -24,10 +24,10 @@ const CATEGORY_COLORS = {
   Herramientas: '#ec4899',
   'APIs y protocolos': '#ec4899',
   'Arquitectura de software': '#8b5cf6',
-  Ingeniería: '#3b82f6',
-  Seguridad: '#ef4444',
-  DevOps: '#14b8a6',
-  Ecosistema: '#a855f7',
+  'Testing y calidad': '#3b82f6',
+  'Seguridad web': '#ef4444',
+  'DevOps e infraestructura': '#14b8a6',
+  'Ecosistema web y tendencias': '#a855f7',
 };
 
 function getCategoryColor(category) {
