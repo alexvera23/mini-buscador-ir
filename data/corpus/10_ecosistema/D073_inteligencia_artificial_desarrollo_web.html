@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inteligencia artificial aplicada al desarrollo web</title>
+  <meta name="description" content="Integración de modelos de lenguaje y embeddings en aplicaciones web: casos de uso, patrones de arquitectura, seguridad, coste y limitaciones prácticas de la IA generativa.">
+  <meta name="keywords" content="inteligencia artificial, llm, embeddings, rag, ia generativa, prompts, api, busqueda semantica">
+  <meta name="document-id" content="D073">
+  <meta name="category-id" content="C10">
+</head>
+<body>
+<article id="D073">
+  <header>
+    <h1>Inteligencia artificial aplicada al desarrollo web</h1>
+    <p>Documento especializado dentro de la categoría <em>Ecosistema web y tendencias</em>. Examina la integración de modelos de IA en productos y en el proceso de desarrollo.</p>
+  </header>
+
+  <section>
+    <h2>Dos dimensiones de la IA en el desarrollo web</h2>
+    <p>La inteligencia artificial afecta al desarrollo web en dos frentes distintos, que conviene no confundir. Por un lado, la <strong>IA como capacidad del producto</strong>: el sitio web ofrece funcionalidades basadas en modelos —asistentes conversacionales, generación de contenido, búsqueda semántica, recomendaciones, moderación automática. Por otro, la <strong>IA como herramienta del desarrollador</strong>: copilotos de código, generación de tests, revisión automática de PR, documentación asistida. Ambos frentes conviven y plantean retos técnicos diferentes.</p>
+    <p>Este documento se centra en el primero, pero hace referencia al segundo cuando la integración afecta a la arquitectura.</p>
+  </section>
+
+  <section>
+    <h2>Modelos de lenguaje como servicio</h2>
+    <p>La forma más habitual de integrar IA en una aplicación web es consumir un modelo de lenguaje (LLM) a través de una API. El backend envía un <em>prompt</em> —una instrucción en lenguaje natural, opcionalmente con contexto— y recibe una respuesta generada. La petición viaja desde el navegador al backend de la aplicación, que a su vez llama al proveedor del modelo; nunca conviene llamar al proveedor directamente desde el frontend, porque la clave de API quedaría expuesta.</p>
+    <pre><code>// Backend (pseudocódigo)
+async function resumir(texto) {
+  const respuesta = await llm.complete({
+    system: "Eres un asistente que resume en dos frases.",
+    user: texto,
+    max_tokens: 200
+  });
+  return respuesta.text;
+}</code></pre>
+    <p>El coste se factura por tokens procesados (entrada y salida) y varía enormemente según el modelo. Los modelos grandes son más capaces pero más caros y lentos; los pequeños son adecuados para tareas acotadas. La elección depende de la tarea, no del prestigio del modelo.</p>
+  </section>
+
+  <section>
+    <h2>Embeddings y búsqueda semántica</h2>
+    <p>Un <strong>embedding</strong> es una representación vectorial de un fragmento de texto que captura su significado. Textos con significado similar producen vectores cercanos en un espacio de alta dimensión. Esto permite construir búsqueda semántica: en lugar de buscar palabras exactas, se compara la similitud entre el vector de la consulta y los vectores del corpus.</p>
+    <p>Los embeddings son la base de la arquitectura <strong>RAG</strong> (Retrieval-Augmented Generation), muy habitual para construir asistentes que respondan sobre documentos propios. El flujo es:</p>
+    <ol>
+      <li>Se dividen los documentos en fragmentos (<em>chunks</em>) de tamaño razonable.</li>
+      <li>Cada fragmento se convierte en un embedding y se almacena en una base de datos vectorial (pgvector en PostgreSQL, Qdrant, Weaviate, Pinecone).</li>
+      <li>Cuando llega una pregunta, se genera su embedding y se buscan los fragmentos más similares.</li>
+      <li>Esos fragmentos se incluyen en el prompt enviado al LLM junto a la pregunta.</li>
+      <li>El modelo genera la respuesta fundamentada en el contexto recuperado.</li>
+    </ol>
+    <p>Este corpus de Recuperación de Información es, conceptualmente, el mismo problema que RAG resuelve: recuperar los documentos más relevantes para una consulta y ordenarlos por relevancia. La diferencia es que aquí se emplean técnicas clásicas —índice invertido, TF-IDF, PageRank— y en RAG se emplean embeddings.</p>
+  </section>
+
+  <section>
+    <h2>Patrones de integración en la interfaz</h2>
+    <ul>
+      <li><strong>Streaming de respuestas</strong>: en lugar de esperar la respuesta completa, el backend reenvía los tokens a medida que el modelo los genera, usando SSE o WebSocket. La percepción de velocidad mejora radicalmente.</li>
+      <li><strong>Herramientas y function calling</strong>: el modelo puede invocar funciones de la aplicación (consultar una base de datos, enviar un correo) a través de un protocolo estructurado. El modelo no ejecuta código; emite una solicitud que el backend valida y ejecuta.</li>
+      <li><strong>Guardrails</strong>: filtros de entrada y salida para detectar contenido dañino, fugas de información o uso indebido. Nunca se confía la seguridad únicamente al modelo.</li>
+      <li><strong>Feedback del usuario</strong>: mecanismo para que el usuario marque respuestas incorrectas o inapropiadas, con revisión posterior.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Limitaciones, riesgos y buenas prácticas</h2>
+    <ul>
+      <li><strong>Alucinaciones</strong>: los modelos generan texto plausible pero falso. En dominios donde la exactitud importa (medicina, legal, financiero) deben combinarse con RAG y con revisión humana.</li>
+      <li><strong>Prompt injection</strong>: un atacante puede introducir instrucciones maliciosas en el contenido que el modelo procesa, intentando manipular su comportamiento. La validación de entradas y la separación de instrucciones y datos son defensas necesarias.</li>
+      <li><strong>Privacidad</strong>: no se deben enviar datos personales o confidenciales a proveedores externos sin garantías contractuales y legales. Algunos proveedores ofrecen despliegue privado o modelos locales.</li>
+      <li><strong>Coste impredecible</strong>: sin límites de uso por usuario y por operación, la factura puede dispararse. Establecer presupuestos y límites es imprescindible.</li>
+      <li><strong>Latencia</strong>: los LLM grandes tardan segundos en responder. El diseño de la interfaz debe acomodar la espera con indicadores claros y, si es posible, streaming.</li>
+      <li><strong>Determinismo</strong>: el mismo prompt puede producir respuestas distintas. Si se requiere estabilidad (tests, auditoría), debe registrarse la respuesta y la configuración exacta (temperatura, versión del modelo).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>La integración de IA se apoya en los fundamentos de <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidores backend y lógica de negocio</a>, ya que es allí donde residen las llamadas a proveedores y la lógica de negocio asociada. La seguridad de los prompts y la gestión de secretos se apoyan en <a href="../08_seguridad/D059_criptografia_https_gestion_secretos.html">criptografía, HTTPS y gestión de secretos</a>. El despliegue de servicios de IA se beneficia de las prácticas de <a href="../09_devops/D062_docker_contenedores.html">Docker y contenedores</a> y de las pipelines de <a href="../09_devops/D064_cicd.html">CI/CD</a>. El documento guía de la categoría es <a href="D069_ecosistema_web_tendencias.html">Ecosistema web y tendencias</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Ecosistema web y tendencias</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

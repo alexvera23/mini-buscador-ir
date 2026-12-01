@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TDD (Desarrollo Guiado por Pruebas): ciclo Rojo-Verde-Refactor</title>
+  <meta name="description" content="Presenta la metodología Test-Driven Development como disciplina de diseño emergente mediante iteraciones cortas Rojo-Verde-Refactor y criterios sobre cuándo aplicarla. No enseña sintaxis de frameworks de testing. Requiere haber escrito pruebas unitarias básicas. Enlaza con diseño limpio y refactorización.">
+  <meta name="keywords" content="tdd, rojo-verde-refactor, diseno-emergente, refactorizacion, calidad">
+  <meta name="doc-id" content="D052">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="tdd_desarrollo_guiado_por_pruebas">
+</head>
+<body>
+  <article data-doc-id="D052" data-category-id="C07" data-slug="tdd_desarrollo_guiado_por_pruebas">
+    <header>
+      <h1>TDD (Desarrollo Guiado por Pruebas): ciclo Rojo-Verde-Refactor</h1>
+      <p>Disciplina de diseño incremental mediante iteraciones Rojo-Verde-Refactor, las tres leyes de TDD y criterios pragmáticos sobre dónde aporta mayor valor.</p>
+    </header>
+
+    <section>
+      <h2>TDD como herramienta de diseño antes que de verificación</h2>
+      <p>Popularizado por Kent Beck dentro de Extreme Programming, el <strong>Desarrollo Guiado por Pruebas (Test-Driven Development - TDD)</strong> invierte el flujo tradicional de programar primero y escribir pruebas después. Aunque su resultado secundario es una suite completa de <a href="D049_pruebas_unitarias_dobles_mocks_stubs.html">pruebas unitarias</a>, su propósito principal es <strong>guiar el diseño de las interfaces del código</strong> obligando al desarrollador a pensar primero como consumidor de su propia API antes de preocuparse por los detalles internos de implementación.</p>
+      <p>Al escribir primero la prueba, cualquier acoplamiento incómodo o dependencia difícil de instanciar se detecta inmediatamente en el primer minuto, incentivando naturalmente código modular alineado con los <a href="../06_arquitectura/D042_principios_solid_diseno_orientado_objetos.html">principios SOLID</a>.</p>
+    </section>
+
+    <section>
+      <h2>El ciclo iterativo Rojo-Verde-Refactor</h2>
+      <p>TDD avanza mediante micro-iteraciones de apenas unos minutos de duración compuestas por tres fases estrictas:</p>
+      <ol>
+        <li><strong>Rojo (Red):</strong> Escribe una pequeña prueba automatizada que defina el siguiente incremento mínimo de comportamiento deseado. Ejecútala y confirma que falla por la razón esperada (demostrando que la prueba realmente valida algo nuevo y no pasa por accidente).</li>
+        <li><strong>Verde (Green):</strong> Escribe la cantidad mínima y más sencilla de código de producción necesaria para que la prueba pase, sin preocuparte todavía por la elegancia ni por futuros requisitos hipotéticos.</li>
+        <li><strong>Refactorizar (Refactor):</strong> Con todas las pruebas pasando como red de seguridad, limpia el código de producción y el de pruebas eliminando duplicación, mejorando nombres de variables y extrayendo funciones cohesivas sin alterar el comportamiento observable.</li>
+      </ol>
+      <pre><code>// Iteración 1 (Rojo -&gt; Verde): validar regla básica de contraseña
+test('rechaza contraseñas con menos de 8 caracteres', () =&gt; {
+  expect(esContrasenaValida('abc1234')).toBe(false);
+  expect(esContrasenaValida('abc12345')).toBe(true);
+});
+
+// Implementación mínima en fase Verde
+function esContrasenaValida(clave) {
+  return typeof clave === 'string' &amp;&amp; clave.length &gt;= 8;
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>¿Cuándo aplicar TDD y cuándo ser pragmático?</h2>
+      <p>TDD ofrece un retorno extraordinario al implementar <strong>algoritmos complejos, reglas de negocio críticas, validadores, máquinas de estados, parsers y corrección de errores reproducibles</strong> (escribiendo primero una prueba que reproduzca el bug antes de corregirlo). En cambio, durante etapas tempranas de exploración visual de interfaz de usuario o prototipos experimentales donde los requisitos cambian cada hora, intentar aplicar TDD estricto puede generar fricción innecesaria frente a pruebas posteriores una vez estabilizado el diseño.</p>
+    </section>
+  </article>
+</body>
+</html>

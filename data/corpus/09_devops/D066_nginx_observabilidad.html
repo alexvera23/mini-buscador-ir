@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nginx y observabilidad</title>
+  <meta name="description" content="Nginx como proxy inverso, balanceador y terminador TLS. Configuración de server blocks, upstreams, logging y su papel en la observabilidad de aplicaciones web.">
+  <meta name="keywords" content="nginx, proxy inverso, balanceo de carga, tls, logging, observabilidad, metricas, trazas">
+  <meta name="document-id" content="D066">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D066">
+  <header>
+    <h1>Nginx y observabilidad</h1>
+    <p>Documento especializado dentro de la categoría <em>DevOps e infraestructura</em>. Presenta el proxy inverso como pieza central de despliegue y su relación con la visibilidad del sistema.</p>
+  </header>
+
+  <section>
+    <h2>Por qué un proxy inverso delante de la aplicación</h2>
+    <p>Exponer directamente el servidor de aplicaciones (Node, Python, Java) a Internet es una mala práctica por varias razones: el proceso de aplicación no está optimizado para gestionar conexiones lentas, TLS, compresión o archivos estáticos de forma eficiente, y mezclar esa responsabilidad con la lógica de negocio complica ambos aspectos. Un <strong>proxy inverso</strong> se sitúa delante y delega en la aplicación solo lo que le corresponde.</p>
+    <p><strong>Nginx</strong> es uno de los proxies inversos más utilizados por su rendimiento, su modelo de eventos asíncrono y su configuración declarativa. Cumple simultáneamente funciones de terminación TLS, servidor de archivos estáticos, balanceador de carga, caché y punto de aplicación de cabeceras de seguridad.</p>
+  </section>
+
+  <section>
+    <h2>Modelo de configuración</h2>
+    <p>La configuración de Nginx se organiza en directivas anidadas. El bloque <code>http</code> agrupa la configuración global; dentro, cada <code>server</code> define un host virtual que escucha en un puerto y aplica reglas según el nombre de dominio; dentro de cada <code>server</code>, los bloques <code>location</code> despachan peticiones según el path.</p>
+    <pre><code>server {
+  listen 443 ssl http2;
+  server_name app.example.com;
+
+  ssl_certificate     /etc/letsencrypt/live/app.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/app.example.com/privkey.pem;
+
+  add_header Strict-Transport-Security "max-age=63072000" always;
+
+  location /static/ {
+    root /var/www/app;
+    expires 30d;
+  }
+
+  location / {
+    proxy_pass http://api_upstream;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+
+upstream api_upstream {
+  server 10.0.0.11:8080;
+  server 10.0.0.12:8080;
+}</code></pre>
+    <p>El bloque <code>upstream</code> define el conjunto de servidores de aplicación a los que se reparte la carga. El algoritmo por defecto es round-robin; <code>least_conn</code> envía al servidor con menos conexiones activas, útil cuando las peticiones tienen duración variable. Las directivas <code>proxy_set_header</code> son cruciales: sin ellas, la aplicación no conoce la IP real del cliente ni el esquema original, y puede generar URLs incorrectas o registrar auditorías engañosas.</p>
+  </section>
+
+  <section>
+    <h2>Terminación TLS y cabeceras de seguridad</h2>
+    <p>Nginx termina TLS (o lo inicia hacia el backend en configuraciones de re-cifrado) y centraliza la configuración criptográfica. Configurar TLS en un solo punto simplifica la rotación de certificados y evita repetir la configuración en cada servicio. La renovación automática con Let's Encrypt y ACME mantiene los certificados vigentes sin intervención manual.</p>
+    <p>También es el lugar natural para aplicar cabeceras de seguridad de forma consistente: <code>Strict-Transport-Security</code>, <code>X-Content-Type-Options</code>, <code>Content-Security-Policy</code> y <code>Referrer-Policy</code>. La explicación de su función está en <a href="../08_seguridad/D058_cors_csrf_seguridad_navegador.html">CORS, CSRF y seguridad del navegador</a>.</p>
+  </section>
+
+  <section>
+    <h2>Los tres pilares de la observabilidad</h2>
+    <p>La <strong>observabilidad</strong> es la capacidad de entender el estado interno de un sistema a partir de sus salidas. Se apoya en tres tipos de datos complementarios:</p>
+    <ul>
+      <li><strong>Logs</strong>: eventos discretos con timestamp, nivel y contexto. Nginx produce <em>access logs</em> y <em>error logs</em>; su formato puede personalizarse para incluir tiempos de respuesta, upstream y correlación con la petición.</li>
+      <li><strong>Métricas</strong>: series temporales numéricas que describen el comportamiento agregado —peticiones por segundo, latencia p95, tasa de errores 5xx—. Prometheus es el estándar de facto en el ecosistema cloud-native, y Grafana la herramienta habitual de visualización.</li>
+      <li><strong>Trazas</strong>: representación del recorrido de una petición a través de múltiples servicios, con identificadores que permiten reconstruir dónde se invirtió el tiempo. OpenTelemetry estandariza la instrumentación.</li>
+    </ul>
+    <p>Nginx contribuye a los tres: sus logs alimentan sistemas de agregación (Loki, Elasticsearch), sus métricas pueden exportarse con <code>nginx-prometheus-exporter</code> o desde el módulo <code>stub_status</code>, y admite propagación de cabeceras de traza (<code>traceparent</code>) hacia los servicios posteriores.</p>
+  </section>
+
+  <section>
+    <h2>Errores frecuentes y buenas prácticas</h2>
+    <ul>
+      <li>No reenviar <code>X-Forwarded-For</code> ni <code>X-Forwarded-Proto</code>: la aplicación ve la IP del proxy y cree que todo el tráfico es HTTP.</li>
+      <li>Cachear respuestas autenticadas: si <code>proxy_cache</code> se aplica sin variar por cookie o por cabecera de autorización, un usuario puede recibir la respuesta de otro.</li>
+      <li>Configurar buffers demasiado pequeños: aparecen errores 502 intermitentes cuando la aplicación responde con cabeceras grandes.</li>
+      <li>Ignorar los logs de error: son la primera fuente de diagnóstico en incidentes.</li>
+      <li>No limitar la tasa (<code>limit_req</code>, <code>limit_conn</code>) en endpoints públicos.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Nginx se sitúa delante de los servicios descritos en <a href="D062_docker_contenedores.html">Docker y contenedores</a> y con frecuencia se despliega junto a ellos con <a href="D063_docker_compose.html">Docker Compose</a>. Su configuración TLS se apoya en los fundamentos de <a href="../08_seguridad/D059_criptografia_https_gestion_secretos.html">criptografía, HTTPS y gestión de secretos</a>, y su papel en la monitorización se integra con los objetivos de calidad descritos en <a href="../06_arquitectura/D041_arquitectura_software_atributos_calidad.html">arquitectura de software</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

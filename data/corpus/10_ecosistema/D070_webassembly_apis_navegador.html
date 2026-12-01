@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebAssembly y APIs del navegador</title>
+  <meta name="description" content="WebAssembly como formato binario portable para ejecutar código compilado en el navegador, y APIs modernas que amplían las capacidades de la plataforma web más allá del DOM.">
+  <meta name="keywords" content="webassembly, wasm, rust, webgpu, file system access, web api, portabilidad, rendimiento">
+  <meta name="document-id" content="D070">
+  <meta name="category-id" content="C10">
+</head>
+<body>
+<article id="D070">
+  <header>
+    <h1>WebAssembly y APIs del navegador</h1>
+    <p>Documento especializado dentro de la categoría <em>Ecosistema web y tendencias</em>. Examina la ampliación del navegador como plataforma de ejecución.</p>
+  </header>
+
+  <section>
+    <h2>Un navegador que ya no es solo JavaScript</h2>
+    <p>Durante dos décadas, el lenguaje de programación del navegador fue JavaScript (con variantes transpiladas). Esta restricción imponía límites en cargas de trabajo intensivas: edición de vídeo, simulación científica, criptografía avanzada, motores de videojuegos o herramientas CAD no podían ejecutarse con rendimiento aceptable en el navegador. WebAssembly rompe esa restricción.</p>
+    <p><strong>WebAssembly</strong> (abreviado Wasm) es un formato binario portable, diseñado como objetivo de compilación para lenguajes como C, C++, Rust, Go, Zig o Kotlin. El navegador descarga el binario, lo valida y lo ejecuta en una máquina virtual integrada en el motor de JavaScript, con un rendimiento cercano al nativo y en un entorno aislado (sandbox) equivalente al de JavaScript.</p>
+  </section>
+
+  <section>
+    <h2>Cómo funciona WebAssembly</h2>
+    <p>Un módulo Wasm contiene funciones, memoria lineal, tablas y un conjunto de instrucciones de bajo nivel. No accede directamente al DOM ni a APIs del navegador: para interactuar con el exterior, el módulo importa y exporta funciones y comparte memoria con JavaScript. El flujo habitual es:</p>
+    <ol>
+      <li>Compilar código fuente (Rust, C++) a un archivo <code>.wasm</code> usando una toolchain como <code>wasm-pack</code>, <code>emscripten</code> o <code>tinygo</code>.</li>
+      <li>Servir el archivo con tipo MIME <code>application/wasm</code>.</li>
+      <li>Instanciarlo en JavaScript mediante <code>WebAssembly.instantiateStreaming</code>.</li>
+      <li>Llamar a las funciones exportadas desde JS, o pasarle callbacks JS que el módulo invocará.</li>
+    </ol>
+    <pre><code>const response = await fetch("/modulo.wasm");
+const { instance } = await WebAssembly.instantiateStreaming(response);
+const resultado = instance.exports.calcular_hash("mensaje");</code></pre>
+    <p>El binario se valida antes de ejecutarse y opera en una memoria lineal aislada, lo que reduce la superficie de ataque en comparación con extensiones nativas. El aislamiento es responsabilidad del navegador y del motor Wasm, no del código compilado.</p>
+  </section>
+
+  <section>
+    <h2>Casos de uso reales</h2>
+    <ul>
+      <li><strong>Edición multimedia en el navegador</strong>: procesamiento de imagen y vídeo, filtros en tiempo real, edición de audio. Aplicaciones como editores de fotos web lo emplean para evitar enviar archivos grandes al servidor.</li>
+      <li><strong>Compresión y criptografía</strong>: algoritmos costosos que se benefician de código altamente optimizado. Bibliotecas criptográficas serias compilan sus rutinas críticas a Wasm.</li>
+      <li><strong>Videojuegos y motores 3D</strong>: Unity y Unreal permiten exportar a WebAssembly para ejecutar juegos en el navegador con WebGL o WebGPU.</li>
+      <li><strong>Herramientas de desarrollo</strong>: compiladores, formateadores y linters (incluido <code>esbuild</code> o <code>swc</code> en algunos flujos) pueden ejecutarse en el navegador o en Node.js con rendimiento superior al de sus equivalentes en JS.</li>
+      <li><strong>Procesamiento local de datos sensibles</strong>: análisis de documentos o cifrado que debe ocurrir en el cliente sin enviar contenido al servidor.</li>
+    </ul>
+    <p>Un caso frecuente en el frontend moderno es la decodificación de imágenes en formato AVIF o JPEG XL. La implementación en WebAssembly permite ofrecer compatibilidad con navegadores que aún no soportan el formato de forma nativa, sin necesidad de un servicio de conversión del lado del servidor.</p>
+  </section>
+
+  <section>
+    <h2>APIs del navegador que amplían la plataforma</h2>
+    <p>Junto a WebAssembly, el navegador moderno expone APIs que acercan sus capacidades a las de una aplicación de escritorio. Algunas de las más relevantes:</p>
+    <ul>
+      <li><strong>File System Access API</strong>: abre y guarda archivos en el sistema local del usuario con su consentimiento explícito, habilitando editores que operan sobre carpetas reales.</li>
+      <li><strong>WebGPU</strong>: acceso a la GPU para cómputo general y renderizado avanzado, sucesor efectivo de WebGL en nuevos proyectos.</li>
+      <li><strong>Web Bluetooth</strong> y <strong>Web Serial</strong>: comunicación con dispositivos físicos cercanos o conectados por puerto serie.</li>
+      <li><strong>WebRTC</strong>: videollamadas, compartición de pantalla y transmisión de datos peer-to-peer entre navegadores.</li>
+      <li><strong>Push API y Notification API</strong>: notificaciones push tras el consentimiento del usuario, base de las PWA.</li>
+      <li><strong>Web Crypto API</strong>: primitivas criptográficas estándar para cifrado, firma y derivación de claves en el cliente.</li>
+    </ul>
+    <p>El acceso a la mayoría de estas APIs requiere consentimiento explícito y contexto seguro (HTTPS). Son controles de privacidad y seguridad imprescindibles: sin ellos, cualquier sitio podría acceder a la cámara, los archivos o los dispositivos del usuario de forma silenciosa.</p>
+  </section>
+
+  <section>
+    <h2>Limitaciones y errores frecuentes</h2>
+    <ul>
+      <li><strong>No es más rápido por definición</strong>: para cargas pequeñas, el coste de inicializar un módulo Wasm supera la ganancia frente a JavaScript. Wasm brilla en cómputo intensivo y prolongado.</li>
+      <li><strong>No reemplaza a JavaScript</strong>: el DOM, los eventos, las APIs del navegador se siguen manipulando desde JS. Wasm es un complemento, no un sustituto.</li>
+      <li><strong>El tamaño del binario importa</strong>: descargar varios megabytes de <code>.wasm</code> penaliza el arranque. La carga diferida y la inicialización perezosa son necesarias para el rendimiento.</li>
+      <li><strong>El paso de strings y objetos es costoso</strong>: se comunica mediante memoria lineal y copias. Los diseños de API que minimizan las transferencias son más eficientes.</li>
+      <li><strong>Depuración menos madura</strong>: aunque ha mejorado, depurar un módulo Wasm es más difícil que depurar JavaScript, especialmente con optimizaciones agresivas de compilador.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Este documento concreta la tendencia anticipada en <a href="../01_fundamentos/D010_tendencias_web_moderna_edge.html">La web moderna: computación en el borde, islas y WebAssembly</a>. El rendimiento de los módulos Wasm depende del modelo de renderizado descrito en el corpus de frontend, y su integración con JavaScript se apoya en los fundamentos del lenguaje tratados en la categoría C01. El despliegue de archivos <code>.wasm</code> se integra con los proxies inversos y estrategias de caché de <a href="../09_devops/D066_nginx_observabilidad.html">Nginx y observabilidad</a>, y con las pipelines de construcción en <a href="../09_devops/D064_cicd.html">CI/CD</a>. El documento guía de la categoría es <a href="D069_ecosistema_web_tendencias.html">Ecosistema web y tendencias</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Ecosistema web y tendencias</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

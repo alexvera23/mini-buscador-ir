@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuración de seguridad incorrecta: trazas expuestas, puertos y valores por defecto</title>
+  <meta name="description" content="Análisis de la configuración de seguridad incorrecta como categoría de riesgo: credenciales por defecto, puertos expuestos, trazas detalladas y endurecimiento de servidores y aplicaciones.">
+  <meta name="keywords" content="configuracion incorrecta, hardening, credenciales por defecto, trazas, cabeceras de seguridad, cloud">
+  <meta name="document-id" content="D061">
+  <meta name="category-id" content="C08">
+</head>
+<body>
+<article id="D061">
+  <header>
+    <h1>Configuración de seguridad incorrecta: trazas expuestas, puertos y valores por defecto</h1>
+    <p>Documento especializado dentro de la categoría <em>Seguridad web</em>. Aborda una de las categorías más frecuentes en auditorías y su mitigación sistemática.</p>
+  </header>
+
+  <section>
+    <h2>Una categoría amplia y muy rentable para el atacante</h2>
+    <p>La <strong>configuración de seguridad incorrecta</strong> agrupa fallos que no provienen de errores en el código de la aplicación sino de cómo se despliega, se parametriza o se expone el sistema. Es una de las categorías con mayor presencia en auditorías reales porque requiere revisar una superficie enorme: servidores web, frameworks, bases de datos, contenedores, servicios cloud, paneles de administración y cabeceras HTTP.</p>
+    <p>Su atractivo para el atacante es que muchos de estos fallos se descubren con reconocimiento automatizado, sin necesidad de conocer la lógica de negocio. Un escaneo de puertos y una petición bien dirigida pueden bastar.</p>
+  </section>
+
+  <section>
+    <h2>Manifestaciones habituales</h2>
+    <ul>
+      <li><strong>Credenciales por defecto</strong>: paneles de administración, bases de datos, colas de mensajes o dispositivos IoT que mantienen el usuario y contraseña de fábrica (<code>admin/admin</code>, <code>root/root</code>). Los escáneres de Internet prueban estas combinaciones de forma continua.</li>
+      <li><strong>Servicios y puertos innecesarios expuestos</strong>: bases de datos accesibles desde Internet (puerto 5432, 3306, 27017), paneles de administración publicados sin restricción de IP, APIs internas accesibles desde fuera.</li>
+      <li><strong>Trazas de error detalladas</strong>: en producción, el servidor devuelve stack traces con rutas del sistema, versiones de bibliotecas, consultas SQL y variables de entorno. Esa información acelera enormemente un ataque posterior.</li>
+      <li><strong>Cabeceras de seguridad ausentes</strong>: sin <code>Content-Security-Policy</code>, <code>Strict-Transport-Security</code>, <code>X-Content-Type-Options</code> o <code>X-Frame-Options</code>, el navegador opera con protecciones reducidas.</li>
+      <li><strong>Directorios y archivos sensibles accesibles</strong>: <code>.git/</code>, <code>.env</code>, <code>backup.sql</code>, <code>wp-config.php</code> u otros artefactos de desarrollo publicados por error.</li>
+      <li><strong>Permisos excesivos</strong>: cuentas de servicio con privilegios de administrador, buckets de almacenamiento con lectura pública, roles cloud con políticas demasiado amplias.</li>
+      <li><strong>Almacenamiento y caché mal configurados</strong>: respuestas de API cacheadas con datos personalizados, archivos temporales servidos al público.</li>
+      <li><strong>Falta de actualizaciones</strong>: versiones antiguas de frameworks, servidores o dependencias con vulnerabilidades conocidas. Aunque el Top 10 separa "componentes vulnerables y obsoletos" como categoría propia, en la práctica está íntimamente ligada a la configuración.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Ejemplo: trazas expuestas en producción</h2>
+    <p>Un framework en modo <em>debug</em> puede devolver, ante un error, la siguiente respuesta al cliente:</p>
+    <pre><code>Error: connect ECONNREFUSED 10.0.3.12:5432
+    at TCPConnectWrap.afterConnect (net.js:1141:16)
+    at ...
+Query: SELECT * FROM users WHERE email = 'x'
+Environment: { DB_HOST: '10.0.3.12', DB_USER: 'app', JWT_SECRET: '...' }</code></pre>
+    <p>En unas pocas líneas, el atacante ha obtenido la IP interna de la base de datos, el nombre de usuario, la forma de la consulta y, en el peor caso, un secreto de firma. La mitigación consiste en desactivar el modo <em>debug</em> en producción, configurar un manejador de errores que devuelva mensajes genéricos al cliente y registre los detalles solo en logs internos con acceso restringido.</p>
+  </section>
+
+  <section>
+    <h2>Endurecimiento sistemático</h2>
+    <p>La configuración incorrecta se combate con procesos repetibles, no con revisiones manuales esporádicas. Algunas prácticas:</p>
+    <ul>
+      <li>Partir de imágenes base mínimas (Alpine, distroless) y añadir solo lo necesario. Cada paquete instalado es una superficie potencial.</li>
+      <li>Cambiar todas las credenciales por defecto como paso obligatorio en el despliegue, con rotación programada.</li>
+      <li>Aplicar cabeceras de seguridad mediante middleware o en el proxy inverso, no en cada aplicación.</li>
+      <li>Restringir el acceso a paneles de administración por VPN o lista de IP permitidas.</li>
+      <li>Exponer solo los puertos estrictamente necesarios; todo lo demás, detrás de la red interna.</li>
+      <li>Configurar los servicios cloud con el principio de mínimo privilegio y auditar periódicamente los permisos.</li>
+      <li>Versionar la configuración como código y desplegarla mediante plantillas revisadas (Terraform, CloudFormation, Ansible).</li>
+      <li>Ejecutar escáneres automáticos de configuración (kube-bench, ScoutSuite, Prowler, configuraciones de referencia del CIS) en cada ciclo de despliegue.</li>
+      <li>Deshabilitar listados de directorio, métodos HTTP no utilizados y endpoints de depuración.</li>
+    </ul>
+    <p>Estas prácticas se integran de forma natural en el pipeline de CI/CD, donde pueden verificarse antes de llegar a producción. El documento sobre contenedores del corpus describe cómo aplicar parte de estos controles en imágenes Docker; el endurecimiento de sistemas operativos se apoya en los fundamentos de Linux y terminal.</p>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Esta categoría se complementa con el <a href="D055_owasp_vulnerabilidades.html">panorama OWASP</a> y con el documento sobre <a href="D060_ssrf_riesgos_listas_permitidas.html">SSRF</a>: una red mal segmentada convierte un SSRF en una brecha grave. La ausencia de cabeceras y de configuraciones seguras también amplifica el impacto de <a href="D058_cors_csrf_seguridad_navegador.html">CORS y CSRF</a> y de <a href="D057_sql_injection_xss.html">XSS</a>. En conjunto, la configuración segura es el sustrato sobre el que se apoyan las demás defensas.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Seguridad web</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

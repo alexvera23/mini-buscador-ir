@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rendimiento web: Core Web Vitals, Lighthouse y optimización de carga</title>
+  <meta name="description" content="Analiza las métricas esenciales de experiencia de usuario (LCP, INP, CLS), el proceso de renderizado crítico del navegador y técnicas prácticas de optimización de activos y bundles. No cubre profiling de kernel en servidor. Requiere conocer HTML, CSS y JavaScript. Enlaza con bundlers y CDNs.">
+  <meta name="keywords" content="rendimiento-web, core-web-vitals, lighthouse, lcp, cls">
+  <meta name="doc-id" content="D054">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="rendimiento_web_core_web_vitals_lighthouse">
+</head>
+<body>
+  <article data-doc-id="D054" data-category-id="C07" data-slug="rendimiento_web_core_web_vitals_lighthouse">
+    <header>
+      <h1>Rendimiento web: Core Web Vitals, Lighthouse y optimización de carga</h1>
+      <p>Métricas esenciales de experiencia de usuario (LCP, INP y CLS), ruta crítica de renderizado, auditoría con Lighthouse y estrategias prácticas de optimización de carga e interactividad.</p>
+    </header>
+
+    <section>
+      <h2>El rendimiento como atributo crítico de calidad y negocio</h2>
+      <p>Una aplicación web funcionalmente correcta pero lenta en cargar o responder genera abandono inmediato de usuarios, penalización en posicionamiento en buscadores y caída directa en conversión. Por ello, dentro de la <a href="D048_piramide_pruebas_estrategia_calidad.html">estrategia de calidad de software</a> y los objetivos de <a href="../06_arquitectura/D047_escalabilidad_balanceo_carga_cache.html">rendimiento y distribución global con CDNs</a>, la velocidad percibida se mide mediante métricas estandarizadas centradas en el usuario real.</p>
+    </section>
+
+    <section>
+      <h2>Las tres métricas Core Web Vitals</h2>
+      <p>Google definió las <strong>Core Web Vitals</strong> para cuantificar tres dimensiones fundamentales de la experiencia de navegación: velocidad de carga visual, capacidad de respuesta a la interacción y estabilidad del diseño:</p>
+      <ul>
+        <li><strong>LCP (Largest Contentful Paint — Renderizado del mayor elemento con contenido):</strong> Mide el tiempo transcurrido desde que inicia la navegación hasta que se renderiza en pantalla el bloque de texto o imagen principal visible en el área de visualización (<em>viewport</em>). Un buen LCP debe situarse por debajo de <strong>2.5 segundos</strong>.</li>
+        <li><strong>INP (Interaction to Next Paint — Interacción hasta el siguiente pintado):</strong> Evalúa la latencia de respuesta de la interfaz frente a todas las interacciones del usuario (clics, toques, pulsaciones de teclado) durante toda la visita, observando el tiempo hasta que el navegador dibuja la actualización visual correspondiente. Un buen INP debe mantenerse por debajo de <strong>200 milisegundos</strong>.</li>
+        <li><strong>CLS (Cumulative Layout Shift — Cambio acumulativo de diseño):</strong> Cuantifica cuánto se desplazan inesperadamente los elementos visibles de la página mientras cargan recursos asíncronos (como imágenes sin dimensiones reservadas o anuncios insertados dinámicamente). Una puntuación saludable debe ser inferior a <strong>0.1</strong>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Medición sintética (Lighthouse) frente a datos de usuarios reales (RUM)</h2>
+      <p><strong>Lighthouse</strong> realiza auditorías sintéticas en un entorno controlado simulando dispositivos móviles y redes restringidas, ofreciendo diagnósticos accionables sobre rendimiento, accesibilidad y buenas prácticas. Sin embargo, para conocer el comportamiento real sobre distintos dispositivos y conexiones geográficas se complementa con <strong>RUM (Real User Monitoring)</strong> mediante la API nativa <code>PerformanceObserver</code> del navegador o informes de campo como CrUX.</p>
+    </section>
+
+    <section>
+      <h2>Técnicas prácticas de optimización en frontend y entrega</h2>
+      <ul>
+        <li><strong>Optimización de imágenes y medios:</strong> Servir formatos modernos comprimidos (<strong>WebP</strong> o <strong>AVIF</strong>), especificar siempre atributos explícitos <code>width</code> y <code>height</code> para erradicar saltos de diseño (CLS), aplicar <code>loading="lazy"</code> en imágenes fuera de pantalla y marcar la imagen principal del LCP con <code>fetchpriority="high"</code> sin carga perezosa.</li>
+        <li><strong>División de código y carga diferida (Code Splitting):</strong> Evitar paquetes JavaScript monolíticos gigantescos dividiendo rutas y componentes pesados mediante <code>import()</code> dinámico para no bloquear el hilo principal del navegador durante la hidratación inicial.</li>
+        <li><strong>Desbloqueo de la ruta crítica de renderizado:</strong> Cargar scripts no esenciales con los atributos <code>defer</code> o <code>async</code>, precargar fuentes críticas (<code>&lt;link rel="preload"&gt;</code>) con <code>font-display: swap</code> y activar compresión <strong>Brotli</strong> o Gzip en el servidor y la CDN.</li>
+      </ul>
+    </section>
+  </article>
+</body>
+</html>

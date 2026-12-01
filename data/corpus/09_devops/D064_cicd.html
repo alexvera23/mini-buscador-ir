@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CI/CD</title>
+  <meta name="description" content="Integración continua y despliegue continuo: etapas de un pipeline, pruebas automatizadas, gestión de artefactos y secretos, y estrategias de despliegue seguro.">
+  <meta name="keywords" content="ci/cd, integracion continua, despliegue continuo, pipeline, github actions, gitlab ci, blue-green, canary">
+  <meta name="document-id" content="D064">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D064">
+  <header>
+    <h1>CI/CD</h1>
+    <p>Documento especializado dentro de la categoría <em>DevOps e infraestructura</em>. Describe cómo automatizar la verificación y el despliegue del software.</p>
+  </header>
+
+  <section>
+    <h2>Qué significan las siglas</h2>
+    <p><strong>Integración continua</strong> (CI) es la práctica de fusionar los cambios de todos los desarrolladores en una rama principal compartida con frecuencia —idealmente varias veces al día— y verificar automáticamente cada fusión con compilación y pruebas. El objetivo es detectar incompatibilidades pronto, cuando corregirlas es barato, en lugar de descubrirlas en una integración tardía y dolorosa.</p>
+    <p><strong>Entrega continua</strong> (CD, <em>Continuous Delivery</em>) extiende la CI: cada cambio que pasa las verificaciones queda empaquetado como artefacto listo para desplegar, y el despliegue a producción es una decisión de negocio que puede ejecutarse con un clic. <strong>Despliegue continuo</strong> lleva la automatización un paso más allá: cada cambio que pasa las verificaciones se despliega automáticamente a producción, sin intervención manual. La diferencia entre ambos es de gobernanza, no técnica.</p>
+  </section>
+
+  <section>
+    <h2>Etapas típicas de un pipeline</h2>
+    <p>Un pipeline bien diseñado sigue una progresión de etapas que proporcionan retroalimentación cada vez más lenta pero más completa:</p>
+    <ol>
+      <li><strong>Validación estática</strong>: linters, formateadores, análisis de tipos. Segundos.</li>
+      <li><strong>Pruebas unitarias</strong>: cobertura rápida de la lógica. Segundos a pocos minutos.</li>
+      <li><strong>Construcción del artefacto</strong>: compilación, empaquetado, construcción de la imagen Docker. Minutos.</li>
+      <li><strong>Pruebas de integración</strong>: con bases de datos y servicios reales o contenedores efímeros. Minutos.</li>
+      <li><strong>Pruebas end-to-end</strong>: escenarios completos sobre la aplicación desplegada. Minutos.</li>
+      <li><strong>Análisis de seguridad</strong>: escaneo de dependencias, análisis de secretos, escaneo de imágenes. Minutos.</li>
+      <li><strong>Despliegue a staging</strong>: entorno similar a producción para validación.</li>
+      <li><strong>Despliegue a producción</strong>: con estrategia elegida (rolling, blue-green, canary).</li>
+    </ol>
+    <p>El principio de <em>fail fast</em> guía el orden: las etapas rápidas y baratas van primero, de modo que un error trivial no consuma minutos de pruebas lentas. Los equipos maduros mantienen el pipeline completo por debajo de 10-15 minutos; más allá, la retroalimentación se siente desconectada y los desarrolladores empiezan a ignorarla.</p>
+  </section>
+
+  <section>
+    <h2>Ejemplo con GitHub Actions</h2>
+    <pre><code>name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --coverage
+      - run: npm run build
+      - name: Build image
+        run: docker build -t ghcr.io/${{ github.repository }}:${{ github.sha }} .
+      - name: Push image
+        if: github.ref == 'refs/heads/main'
+        run: docker push ghcr.io/${{ github.repository }}:${{ github.sha }}</code></pre>
+    <p>El ejemplo ilustra un patrón habitual: la verificación se ejecuta en cada <em>pull request</em>, pero la publicación de imagen solo ocurre cuando el cambio llega a la rama principal. Etiquetar la imagen con el SHA del commit garantiza trazabilidad entre código y artefacto desplegado.</p>
+  </section>
+
+  <section>
+    <h2>Artefactos, entornos y secretos</h2>
+    <p>Un principio central del CI/CD es construir <strong>una vez</strong> y desplegar el mismo artefacto en todos los entornos. Construir una imagen diferente para staging y producción introduce divergencias que invalidan las pruebas de staging. La configuración específica de entorno —URLs, credenciales, banderas— debe inyectarse en tiempo de ejecución, no hornearse en la imagen.</p>
+    <p>Los <strong>secretos</strong> (claves de API, contraseñas de base de datos, tokens de despliegue) nunca se incluyen en el repositorio ni se imprimen en logs. Se gestionan mediante el almacén de secretos del sistema de CI o, mejor, mediante un gestor externo (Vault, Secrets Manager) al que el pipeline accede con credenciales de corta duración y mínimo privilegio. La rotación y la auditoría de acceso a secretos son parte de la estrategia de seguridad descrita en <a href="../08_seguridad/D059_criptografia_https_gestion_secretos.html">criptografía, HTTPS y gestión de secretos</a>.</p>
+  </section>
+
+  <section>
+    <h2>Estrategias de despliegue</h2>
+    <ul>
+      <li><strong>Recreación</strong>: detener la versión anterior y arrancar la nueva. Sencillo, pero introduce una ventana de indisponibilidad.</li>
+      <li><strong>Rolling</strong>: sustituir instancias progresivamente, manteniendo parte de la flota sirviendo tráfico. Es el patrón por defecto en Kubernetes.</li>
+      <li><strong>Blue-green</strong>: mantener dos entornos completos, dirigir el tráfico al verde una vez validado, y conservar el azul para revertir inmediatamente si aparecen problemas.</li>
+      <li><strong>Canary</strong>: enviar un porcentaje pequeño de tráfico a la nueva versión, observar métricas y ampliar progresivamente si no hay degradación.</li>
+    </ul>
+    <p>Cada estrategia tiene implicaciones en coste, complejidad operativa y velocidad de reversión. La elección depende del tráfico, la criticidad del servicio y la madurez del equipo.</p>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>CI/CD se apoya en el <a href="../05_herramientas/D034_git_control_versiones_modelo_datos.html">control de versiones con Git</a> como disparador de cada ejecución, en las prácticas de <a href="../07_ingenieria/D048_clean_code_calidad_codigo.html">calidad de código</a> que el pipeline verifica y en las imágenes construidas con <a href="D067_multi_stage_builds_imagenes_ligeras.html">multi-stage builds</a>. La orquestación local de servicios para pruebas se realiza con <a href="D063_docker_compose.html">Docker Compose</a>, y la ejecución en producción se coordina con los fundamentos de <a href="D062_docker_contenedores.html">Docker y contenedores</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

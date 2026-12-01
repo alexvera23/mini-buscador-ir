@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ecosistema web y tendencias</title>
+  <meta name="description" content="Documento guía de la categoría Ecosistema web y tendencias. Panorama de WebAssembly, PWA, WebSockets, IA aplicada y TypeScript, con navegación a los documentos especializados.">
+  <meta name="keywords" content="ecosistema web, tendencias, webassembly, pwa, websockets, inteligencia artificial, typescript">
+  <meta name="document-id" content="D069">
+  <meta name="category-id" content="C10">
+</head>
+<body>
+<article id="D069">
+  <header>
+    <h1>Ecosistema web y tendencias</h1>
+    <p>Documento guía de la categoría <em>Ecosistema web y tendencias</em>. Presenta el estado actual de la plataforma y organiza los temas especializados.</p>
+  </header>
+
+  <section>
+    <h2>Qué significa "ecosistema web"</h2>
+    <p>A lo largo de este corpus se han recorrido los fundamentos históricos, el frontend, el backend, las bases de datos, las herramientas, la arquitectura, la ingeniería de software, la seguridad y las prácticas de DevOps. La categoría que cierra el recorrido no añade una capa más: describe el <strong>estado contemporáneo del ecosistema</strong>, la forma en que esas piezas se combinan hoy y las direcciones hacia las que evolucionan.</p>
+    <p>"Ecosistema" es una palabra deliberadamente amplia. Engloba lenguajes, runtimes, APIs del navegador, modelos de despliegue, formatos de distribución y patrones de integración con servicios externos —incluidos los de inteligencia artificial—. Lo que distingue a esta categoría es que sus documentos tratan tecnologías que <em>cambian el modo de construir</em>, no solo las herramientas con las que se construye.</p>
+  </section>
+
+  <section>
+    <h2>Los ejes de la categoría</h2>
+    <p>Los documentos especializados abordan cinco ejes que, juntos, describen el presente y el futuro inmediato del desarrollo web:</p>
+    <ol>
+      <li><strong>WebAssembly y APIs del navegador</strong>: el navegador deja de ser un entorno exclusivamente JavaScript y expone capacidades antes reservadas al sistema operativo (acceso a archivos, GPU, Bluetooth, puertos serie). Se detalla en <a href="D070_webassembly_apis_navegador.html">WebAssembly y APIs del navegador</a>.</li>
+      <li><strong>Progressive Web Apps</strong>: la web adquiere características de aplicación instalable, con funcionamiento offline y notificaciones. Se trata en <a href="D071_progressive_web_apps_pwa.html">Progressive Web Apps (PWA)</a>.</li>
+      <li><strong>Aplicaciones en tiempo real</strong>: la comunicación bidireccional persistente deja de ser excepcional y se vuelve estándar en productos colaborativos. Se desarrolla en <a href="D072_websockets_tiempo_real.html">WebSockets y aplicaciones en tiempo real</a>.</li>
+      <li><strong>Inteligencia artificial aplicada</strong>: los modelos de lenguaje y los embeddings se integran en la interfaz y en el backend como un servicio más. Se aborda en <a href="D073_inteligencia_artificial_desarrollo_web.html">Inteligencia artificial aplicada al desarrollo web</a>.</li>
+      <li><strong>Tipado estático en JavaScript</strong>: TypeScript se ha consolidado como elección por defecto en proyectos de cualquier tamaño. Los mecanismos avanzados de su sistema de tipos se tratan en <a href="D074_typescript_type_narrowing_guards_never.html">Type narrowing, type guards y exhaustividad con never en TypeScript</a>.</li>
+    </ol>
+    <p>Cada eje podría haberse convertido en una categoría independiente. Se agrupan aquí porque comparten una característica: son <em>tendencias transversales</em> que afectan simultáneamente a frontend, backend, despliegue y experiencia de usuario.</p>
+  </section>
+
+  <section>
+    <h2>Por qué estas tendencias y no otras</h2>
+    <p>El criterio de selección no es el volumen de atención mediática, sino la capacidad de transformar el modo de trabajo. Una biblioteca nueva de componentes no cambia el modelo de ejecución; WebAssembly sí lo hace al permitir ejecutar código C, C++, Rust, Go o Python compilado en el navegador. Un framework de UI nuevo no modifica el modelo de distribución; las PWA sí, al hacer viable una experiencia instalable desde la web. Un formato de mensajería adicional no cambia la naturaleza de la comunicación; WebSockets modifica el modelo request-response que caracterizó a HTTP durante décadas.</p>
+    <p>En el caso de la inteligencia artificial, la transformación es doble. Por un lado, la IA es una <em>capacidad del producto</em>: asistentes, generación de contenido, búsqueda semántica. Por otro, es una <em>herramienta del desarrollador</em>: autocompletado, generación de tests, revisión de código. Ambas dimensiones conviven y exigen decisiones de diseño, seguridad y coste que se tratan en su documento específico.</p>
+    <p>TypeScript merece un lugar en esta categoría porque la adopción del tipado estático ha dejado de ser una preferencia estilística para convertirse en un requisito de mantenibilidad en proyectos medianos y grandes. Comprender su sistema de tipos —y no solo su sintaxis— es hoy una competencia básica del desarrollador web profesional.</p>
+  </section>
+
+  <section>
+    <h2>Cómo se relacionan con el resto del corpus</h2>
+    <p>Las tendencias no sustituyen a los fundamentos, los extienden. WebAssembly ejecuta código compilado, pero sigue necesitando HTML y CSS para presentarse. Las PWA son aplicaciones web estándar que aprovechan service workers y un manifiesto; sin un frontend bien construido no ofrecen buena experiencia. Las aplicaciones en tiempo real combinan la arquitectura frontend descrita en <a href="../02_frontend/D011_arquitectura_componentes_frontend.html">arquitectura de componentes, flujo de datos y renderizado</a> con las decisiones de servidor en <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidores backend y lógica de negocio</a>. La IA aplicada exige infraestructura de despliegue que se apoya en las prácticas de <a href="../09_devops/D062_docker_contenedores.html">Docker y contenedores</a>.</p>
+    <p>También hay conexiones en la dirección inversa. La historia de la web descrita en <a href="../01_fundamentos/D010_tendencias_web_moderna_edge.html">La web moderna: computación en el borde, islas y WebAssembly</a> anticipa las tendencias que aquí se desarrollan. Y la evolución de Angular y otros frameworks descrita en el corpus de frontend depende directamente de las capacidades de TypeScript que se examinan en el documento especializado de esta categoría.</p>
+  </section>
+
+  <section>
+    <h2>Cómo navegar esta categoría</h2>
+    <p>Los cinco documentos especializados pueden leerse en el orden propuesto o de forma independiente. Cada uno asume conocimientos previos distintos: WebAssembly requiere familiaridad con conceptos de compilación y con la plataforma web; las PWA presuponen experiencia con frontend y HTTP; WebSockets exige comprender el modelo request-response; la IA aplicada combina fundamentos de backend con nociones de modelos de lenguaje; y TypeScript avanzado requiere haber trabajado con el lenguaje al menos en un proyecto real.</p>
+    <p>Si el lector busca una visión panorámica, el orden de lectura sugerido es el anterior. Si busca un tema concreto, cada documento es autónomo y enlaza a los prerrequisitos relevantes de otras categorías del corpus.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Ecosistema web y tendencias</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

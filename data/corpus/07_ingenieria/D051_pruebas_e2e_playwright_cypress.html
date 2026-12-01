@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pruebas End-to-End (E2E) en navegadores reales con Playwright y Cypress</title>
+  <meta name="description" content="Aborda la automatización de flujos críticos de usuario en navegadores reales, selectores resilientes basados en roles accesibles, espera automática y mitigación de flaky tests. No enseña CSS ni maquetación. Requiere conocer DOM, eventos y APIs web. Enlaza con accesibilidad y pipelines CI.">
+  <meta name="keywords" content="e2e, playwright, cypress, testing-web, flaky-tests">
+  <meta name="doc-id" content="D051">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="pruebas_e2e_playwright_cypress">
+</head>
+<body>
+  <article data-doc-id="D051" data-category-id="C07" data-slug="pruebas_e2e_playwright_cypress">
+    <header>
+      <h1>Pruebas End-to-End (E2E) en navegadores reales con Playwright y Cypress</h1>
+      <p>Automatización de recorridos críticos en navegadores reales, selectores resilientes guiados por accesibilidad, espera inteligente y erradicación de pruebas inestables.</p>
+    </header>
+
+    <section>
+      <h2>Propósito de las pruebas End-to-End en la cúspide de la pirámide</h2>
+      <p>Las <strong>pruebas End-to-End (E2E)</strong> representan el nivel más alto de confianza en la <a href="D048_piramide_pruebas_estrategia_calidad.html">pirámide de pruebas</a>: lanzan motores de navegador reales (Chromium, Firefox, WebKit) que interactúan con la aplicación completa —interfaz frontend, red, autenticación, backend y base de datos— exactamente como lo haría una persona usuaria mediante clics, escritura en formularios y navegación entre páginas.</p>
+      <p>Dado que su ejecución implica renderizado completo y peticiones de red reales, las pruebas E2E deben concentrarse en los <strong>flujos críticos de negocio</strong> (registro e inicio de sesión, búsqueda y proceso de compra, creación de recursos esenciales) en lugar de intentar cubrir cada permutación menor de validación.</p>
+    </section>
+
+    <section>
+      <h2>Selectores resilientes basados en roles accesibles</h2>
+      <p>La causa número uno de fragilidad en pruebas E2E antiguas era seleccionar elementos mediante rutas CSS profundas o XPath acoplados a la estructura visual (como <code>div.container &gt; ul &gt; li:nth-child(3) &gt; button.btn-primary</code>): bastaba con cambiar una clase de estilo para romper la prueba.</p>
+      <p>Herramientas modernas como <strong>Playwright</strong> y <strong>Cypress</strong> promueven localizar elementos por su semántica visible y atributos de accesibilidad (ARIA), verificando simultáneamente que la interfaz sea navegable por tecnologías de asistencia:</p>
+      <pre><code>// Ejemplo en Playwright utilizando localizadores resilientes y auto-espera
+import { test, expect } from '@playwright/test';
+
+test('permite iniciar sesión y visualizar el panel principal', async ({ page }) =&gt; {
+  await page.goto('/login');
+
+  await page.getByLabel('Correo electrónico').fill('usuario@dominio.com');
+  await page.getByLabel('Contraseña').fill('ClaveSegura2026!');
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Resumen de actividad' })).toBeVisible();
+});</code></pre>
+    </section>
+
+    <section>
+      <h2>Auto-espera y mitigación de pruebas inestables (Flaky Tests)</h2>
+      <p>Una prueba inestable (<em>flaky test</em>) es aquella que a veces pasa y a veces falla sin que haya cambiado el código, generalmente por condiciones de carrera entre el renderizado asíncrono del navegador y las aserciones del script de prueba. Para eliminar esta inestabilidad:</p>
+      <ul>
+        <li><strong>Prohibir esperas fijas arbitrarias:</strong> Nunca usar pausas ciegas como <code>sleep(3000)</code>; en su lugar, confiar en las aserciones con reintento automático (<em>auto-waiting</em>) que esperan dinámicamente hasta que el elemento sea visible y accionable o se cumpla un tiempo máximo razonable.</li>
+        <li><strong>Aislar el estado por contexto de navegador:</strong> Ejecutar cada prueba en un contexto limpio (equivalente a una ventana de incógnito independiente) sin compartir cookies ni almacenamiento local residual.</li>
+        <li><strong>Trazabilidad post-mortem:</strong> Configurar la captura automática de capturas de pantalla, videos y archivos de traza (<em>Playwright Trace Viewer</em>) exclusivamente cuando una prueba falla en el entorno de integración continua para diagnosticar la causa raíz en segundos.</li>
+      </ul>
+    </section>
+  </article>
+</body>
+</html>

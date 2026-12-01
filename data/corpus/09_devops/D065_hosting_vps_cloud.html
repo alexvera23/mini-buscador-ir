@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hosting, VPS y cloud</title>
+  <meta name="description" content="Modelos de alojamiento para aplicaciones web: hosting compartido, VPS, dedicados, IaaS, PaaS y serverless. Criterios de elección, escalado y costes.">
+  <meta name="keywords" content="hosting, vps, cloud, iaas, paas, serverless, escalado, despliegue web">
+  <meta name="document-id" content="D065">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D065">
+  <header>
+    <h1>Hosting, VPS y cloud</h1>
+    <p>Documento especializado dentro de la categoría <em>DevOps e infraestructura</em>. Compara los modelos de alojamiento disponibles para aplicaciones web.</p>
+  </header>
+
+  <section>
+    <h2>Un espectro de control y responsabilidad</h2>
+    <p>Publicar una aplicación web requiere decidir dónde se ejecutará. La elección no es binaria entre "servidor propio" y "cloud": existe un espectro continuo donde se intercambian control, coste, esfuerzo operativo y capacidad de escalado. Comprender cada modelo permite elegir con criterio y evitar tanto el sobredimensionamiento como el cuello de botella prematuro.</p>
+    <p>El criterio más útil para orientarse es el <strong>grado de responsabilidad compartida</strong>: quién se encarga del hardware, del sistema operativo, del runtime del lenguaje y de la aplicación. A mayor abstracción, menos control pero también menos operación.</p>
+  </section>
+
+  <section>
+    <h2>Hosting compartido</h2>
+    <p>En el hosting compartido, múltiples sitios conviven en el mismo servidor físico y comparten recursos. El proveedor instala y mantiene el panel de control (cPanel, Plesk) y el stack (Apache, PHP, MySQL). Es económico y adecuado para sitios pequeños, blogs o páginas corporativas con bajo tráfico. El control es mínimo: el usuario no puede instalar software arbitrario ni personalizar el sistema operativo, y el rendimiento puede degradarse si otro inquilino consume recursos en exceso.</p>
+  </section>
+
+  <section>
+    <h2>Servidores privados virtuales (VPS)</h2>
+    <p>Un <strong>VPS</strong> es una máquina virtual completa sobre un hipervisor, con su propio sistema operativo, direcciones IP, almacenamiento y cuota de CPU y memoria. El usuario obtiene acceso root y control total del sistema, pero también la responsabilidad de configurarlo, aplicar actualizaciones, gestionar copias de seguridad y monitorizar. Es el punto medio clásico para aplicaciones medianas y para equipos con conocimientos de administración de sistemas.</p>
+    <p>La configuración típica de un VPS para una aplicación web incluye: sistema operativo Linux mínimo, firewall (ufw, nftables), usuario no root con sudo, SSH con clave y sin contraseña, Nginx o Caddy como proxy inverso, y systemd o Docker para gestionar el proceso de la aplicación. La seguridad y el endurecimiento de esta configuración se abordan en <a href="../08_seguridad/D061_configuracion_seguridad_incorrecta.html">configuración de seguridad incorrecta</a>.</p>
+  </section>
+
+  <section>
+    <h2>Servidores dedicados y colocation</h2>
+    <p>Un <strong>servidor dedicado</strong> es una máquina física alquilada en su totalidad. No hay virtualización entre inquilinos, por lo que el rendimiento es predecible y no sufre "vecinos ruidosos". Se usa en cargas de trabajo con requisitos estrictos de CPU, memoria o latencia, o con obligaciones de cumplimiento. La <strong>colocation</strong> consiste en instalar hardware propio en un centro de datos ajeno, que proporciona energía, refrigeración y conectividad; ofrece el máximo control pero exige inversión y gestión física.</p>
+  </section>
+
+  <section>
+    <h2>Cloud: IaaS, PaaS y serverless</h2>
+    <p>Los proveedores cloud (AWS, Azure, Google Cloud, y alternativas regionales) ofrecen tres modelos principales de servicio:</p>
+    <ul>
+      <li><strong>IaaS</strong> (<em>Infrastructure as a Service</em>): máquinas virtuales, redes, almacenamiento y balanceadores. El usuario gestiona el sistema operativo y todo lo que corre por encima. Equivalente a un VPS con mayor elasticidad y catálogo de servicios auxiliares.</li>
+      <li><strong>PaaS</strong> (<em>Platform as a Service</em>): el proveedor gestiona el runtime, el sistema operativo y el escalado; el usuario solo sube el código (o la imagen) y declara la configuración. Ejemplos: App Engine, Heroku, Railway, Fly.io, Azure App Service.</li>
+      <li><strong>Serverless</strong>: funciones o contenedores efímeros que se ejecutan bajo demanda y se facturan por invocación y tiempo de ejecución. Apropiado para cargas intermitentes, APIs pequeñas y tareas programadas; menos apropiado para procesos largos o con estado.</li>
+    </ul>
+    <p>La nube añade servicios gestionados que reducen operación: bases de datos gestionadas con copias automáticas, colas, sistemas de almacenamiento de objetos, redes CDN. La contrapartida es la dependencia del proveedor y la factura variable, que requiere monitorización para evitar sorpresas.</p>
+  </section>
+
+  <section>
+    <h2>Criterios prácticos de elección</h2>
+    <ul>
+      <li><strong>Tráfico esperado y picos</strong>: un sitio con tráfico estable y moderado puede vivir en un VPS; un producto con picos impredecibles se beneficia de la elasticidad cloud.</li>
+      <li><strong>Equipo disponible</strong>: sin administrador de sistemas, PaaS reduce el esfuerzo operativo a cambio de menos control.</li>
+      <li><strong>Requisitos de cumplimiento</strong>: residencia de datos, certificaciones, auditoría. No todos los proveedores cumplen todos los marcos regulatorios.</li>
+      <li><strong>Coste total</strong>: no solo el precio del servidor, también el tiempo del equipo y las herramientas. Un VPS barato pero mal mantenido es caro en incidencias.</li>
+      <li><strong>Portabilidad</strong>: usar contenedores y configuración declarativa reduce el <em>vendor lock-in</em> y facilita migrar.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Este documento se apoya en los fundamentos de <a href="D062_docker_contenedores.html">Docker y contenedores</a>: la mayoría de modelos modernos de hosting aceptan imágenes OCI. El proxy inverso y la observabilidad que caracterizan a un despliegue profesional se tratan en <a href="D066_nginx_observabilidad.html">Nginx y observabilidad</a>, y la automatización de despliegues en <a href="D064_cicd.html">CI/CD</a>. La configuración de seguridad en el servidor elegido es parte de las prácticas de <a href="../08_seguridad/D055_owasp_vulnerabilidades.html">seguridad web</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

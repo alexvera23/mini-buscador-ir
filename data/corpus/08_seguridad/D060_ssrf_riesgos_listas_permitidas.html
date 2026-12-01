@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server-Side Request Forgery (SSRF): riesgos y listas permitidas en servidor</title>
+  <meta name="description" content="Explicación del SSRF, escenarios de ataque en servicios cloud y redes internas, y controles basados en listas permitidas y aislamiento de red.">
+  <meta name="keywords" content="ssrf, server-side request forgery, lista permitida, allowlist, metadata cloud, red interna">
+  <meta name="document-id" content="D060">
+  <meta name="category-id" content="C08">
+</head>
+<body>
+<article id="D060">
+  <header>
+    <h1>Server-Side Request Forgery (SSRF): riesgos y listas permitidas en servidor</h1>
+    <p>Documento especializado dentro de la categoría <em>Seguridad web</em>. Analiza un vector que convierte al servidor en emisor de peticiones no deseadas.</p>
+  </header>
+
+  <section>
+    <h2>Qué es el SSRF</h2>
+    <p>En una vulnerabilidad de <strong>Server-Side Request Forgery</strong>, el atacante consigue que el servidor realice peticiones HTTP (u otros protocolos) a un destino que él controla o hacia un recurso al que el atacante no tiene acceso directo. La causa habitual es un parámetro que contiene una URL y que el servidor recupera sin validar adecuadamente su destino. Ejemplos típicos: funcionalidades de importación desde URL, generación de miniaturas de imágenes remotas, webhooks configurables o proxies de contenido.</p>
+    <p>El SSRF es especialmente peligroso en entornos cloud porque la red interna del proveedor incluye endpoints con información sensible que no son accesibles desde Internet, pero sí desde una instancia comprometida.</p>
+  </section>
+
+  <section>
+    <h2>Escenarios de ataque</h2>
+    <ul>
+      <li><strong>Acceso a metadatos del proveedor cloud</strong>: en AWS, Azure y GCP existen endpoints como <code>http://169.254.169.254/</code> que sirven credenciales temporales de la instancia. Un SSRF exitoso puede recuperar tokens con los que operar sobre la cuenta.</li>
+      <li><strong>Escaneo de red interna</strong>: el atacante usa el servidor como sonda para descubrir servicios internos (paneles de administración, bases de datos, servicios no expuestos) mediante diferencias en tiempos de respuesta o códigos de estado.</li>
+      <li><strong>Acceso a servicios internos sin autenticación</strong>: muchos servicios dentro de la red confían en el origen de la petición ("es tráfico interno, luego es legítimo"). Un SSRF rompe ese supuesto.</li>
+      <li><strong>Interacción con protocolos distintos de HTTP</strong>: si el cliente HTTP del servidor permite <code>file://</code>, <code>gopher://</code> o <code>dict://</code>, el atacante puede leer archivos locales o hablar con servicios que no usan HTTP.</li>
+    </ul>
+    <p>Un ejemplo de payload clásico enviado a un parámetro <code>url</code>:</p>
+    <pre><code>POST /fetch-image
+Content-Type: application/json
+
+{"url": "http://169.254.169.254/latest/meta-data/iam/security-credentials/"}</code></pre>
+    <p>Si la aplicación devuelve el contenido de la respuesta o un mensaje de error con detalles, el atacante obtiene información de la red interna.</p>
+  </section>
+
+  <section>
+    <h2>Controles: listas permitidas, no listas negras</h2>
+    <p>La defensa principal es la <strong>lista permitida (allowlist)</strong> de destinos permitidos. En lugar de intentar bloquear direcciones privadas y metadatos (lista negra), se define explícitamente qué hosts y esquemas puede recuperar el servidor. Si la funcionalidad solo necesita llamar a <code>api.partner.example.com</code>, el código debe aceptar únicamente ese host y rechazar cualquier otro.</p>
+    <p>Una validación de URL robusta requiere varios pasos encadenados:</p>
+    <ol>
+      <li>Parsear la URL con una biblioteca estándar del lenguaje (no con expresiones regulares frágiles).</li>
+      <li>Rechazar esquemas que no sean <code>http</code> o <code>https</code>.</li>
+      <li>Resolver el nombre a direcciones IP y comprobar que <em>ninguna</em> dirección resuelta pertenece a rangos privados (RFC 1918), loopback, link-local, multicast o reservados.</li>
+      <li>Comparar el host contra la lista permitida explícita (no por sufijo ingenuo, que puede engañarse con <code>evil.com.attacker.com</code>).</li>
+      <li>Volver a validar la IP en el momento de la conexión (defensa contra DNS rebinding, donde el atacante responde con IP pública la primera vez y con IP privada después).</li>
+    </ol>
+    <pre><code>// Validación de URL — esquema mínimo en Node.js
+const allowed = new Set(["api.partner.example.com"]);
+const u = new URL(input);
+if (!["http:", "https:"].includes(u.protocol)) throw new Error("protocol");
+if (!allowed.has(u.hostname)) throw new Error("host");
+// Además: resolver DNS, comprobar rangos privados y fijar la IP en el socket.</code></pre>
+  </section>
+
+  <section>
+    <h2>Aislamiento de red y defensas complementarias</h2>
+    <p>La lista permitida en código no es suficiente. Se complementa con controles a nivel de infraestructura:</p>
+    <ul>
+      <li>Ejecutar los servicios que realizan peticiones externas en una subred sin acceso a la red interna ni a los endpoints de metadatos.</li>
+      <li>Bloquear a nivel de firewall la salida hacia <code>169.254.0.0/16</code> y rangos internos desde servicios que solo deben hablar con Internet.</li>
+      <li>Usar proxies de salida con reglas explícitas que solo permitan hosts autorizados.</li>
+      <li>Forzar el uso de IMDSv2 en AWS (que exige una sesión con token) y de defensas equivalentes en otros proveedores.</li>
+      <li>No devolver al cliente el cuerpo completo de la respuesta remota ni mensajes de error que revelen detalles de la red.</li>
+      <li>Limitar tiempos de espera y tamaño de respuesta para dificultar el escaneo por temporización.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>El SSRF es una de las categorías del <a href="D055_owasp_vulnerabilidades.html">Top 10 de OWASP</a> y se relaciona con la <a href="D061_configuracion_seguridad_incorrecta.html">configuración de seguridad incorrecta</a>, puesto que una red mal segmentada amplifica su impacto. La seguridad de los contenedores donde corre el servicio también importa: el aislamiento descrito en el documento sobre Docker y contenedores del corpus reduce el alcance de una explotación.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Seguridad web</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

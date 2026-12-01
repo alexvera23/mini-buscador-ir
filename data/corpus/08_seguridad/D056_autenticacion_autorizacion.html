@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autenticación y autorización</title>
+  <meta name="description" content="Diferencia entre autenticar y autorizar, mecanismos de sesión y tokens, almacenamiento seguro de contraseñas y modelos de control de acceso.">
+  <meta name="keywords" content="autenticacion, autorizacion, jwt, oauth, sesiones, rbac, bcrypt, argon2">
+  <meta name="document-id" content="D056">
+  <meta name="category-id" content="C08">
+</head>
+<body>
+<article id="D056">
+  <header>
+    <h1>Autenticación y autorización</h1>
+    <p>Documento especializado dentro de la categoría <em>Seguridad web</em>. Aborda la verificación de identidad y el control de acceso a recursos.</p>
+  </header>
+
+  <section>
+    <h2>Dos preguntas distintas</h2>
+    <p>La <strong>autenticación</strong> responde a la pregunta "¿quién eres?". La <strong>autorización</strong> responde a "¿qué puedes hacer?". Confundirlas es un error frecuente que produce fallos sutiles: una aplicación puede autenticar correctamente a un usuario y, sin embargo, permitirle leer los datos de otra persona por no comprobar la autorización en cada petición.</p>
+    <p>Ambas decisiones deben residir <em>en el servidor</em>. El cliente puede enviar credenciales o tokens, pero nunca es quien decide si un usuario es quien dice ser ni a qué recursos accede. Cualquier lógica de autorización implementada únicamente en JavaScript del navegador es una recomendación de interfaz, no un control de seguridad.</p>
+  </section>
+
+  <section>
+    <h2>Almacenamiento seguro de contraseñas</h2>
+    <p>Las contraseñas nunca deben guardarse en texto plano ni cifrarse de forma reversible. El estándar es almacenar un <strong>hash</strong> obtenido con una función diseñada para contraseñas y lenta por diseño: Argon2id, bcrypt o scrypt. Estas funciones aplican una sal aleatoria por usuario y un factor de coste configurable que encarece los ataques de fuerza bruta cuando la base de datos se filtra.</p>
+    <p>Un esquema mínimo de almacenamiento incluye: sal aleatoria única por usuario, algoritmo con coste ajustado al hardware actual, y comparación del hash en tiempo constante para evitar filtraciones por temporización. Nunca se debe usar SHA-256 u otros hashes rápidos sin sal para contraseñas: son vulnerables a tablas precomputadas y a GPU modernas.</p>
+    <pre><code>// Ejemplo ilustrativo con la API de Web Crypto en Node.js
+// (la producción real usaría argon2 o bcrypt)
+const encoder = new TextEncoder();
+const salt = crypto.getRandomValues(new Uint8Array(16));
+const keyMaterial = await crypto.subtle.importKey(
+  "raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]
+);
+const bits = await crypto.subtle.deriveBits(
+  { name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" },
+  keyMaterial, 256
+);
+// Guardar salt y bits; nunca la contraseña original.</code></pre>
+  </section>
+
+  <section>
+    <h2>Sesiones y tokens</h2>
+    <p>Existen dos modelos dominantes para mantener el estado de autenticación entre peticiones HTTP, que por naturaleza no tienen estado.</p>
+    <p>El modelo de <strong>sesión en servidor</strong> crea un identificador opaco tras el login. El servidor guarda los datos de sesión en memoria, base de datos o almacén distribuido y envía al navegador una cookie con ese identificador. La cookie debe marcarse como <code>HttpOnly</code> (inaccesible desde JavaScript), <code>Secure</code> (solo por HTTPS) y <code>SameSite</code> apropiado. La ventaja es que el servidor puede invalidar sesiones de inmediato.</p>
+    <p>El modelo de <strong>token firmado</strong>, popularizado por JWT (JSON Web Token), incluye los datos de identidad dentro del propio token, firmado por el servidor con una clave privada. El servidor puede verificar la firma sin consultar un almacén central, lo que facilita la escalabilidad entre servicios. Como contrapartida, un token emitido no puede revocarse trivialmente antes de su expiración: la revocación exige listas de bloqueo o tokens de corta vida combinados con refresh tokens.</p>
+    <p>El estándar <strong>OAuth 2.0</strong> y su capa de identidad <strong>OpenID Connect</strong> permiten delegar la autenticación a un proveedor externo (Google, GitHub, un IdP corporativo) sin que la aplicación reciba la contraseña del usuario. La aplicación recibe un token de acceso con permisos limitados (scopes) y, en OpenID Connect, un token de identidad firmado. Este flujo es habitual en arquitecturas con frontend separado del backend.</p>
+  </section>
+
+  <section>
+    <h2>Autorización: modelos y errores</h2>
+    <p>Una vez identificado el usuario, la aplicación debe decidir qué operaciones puede realizar. Los modelos principales son:</p>
+    <ul>
+      <li><strong>Listas de control de acceso (ACL)</strong>: por recurso, se enumera qué usuarios o grupos pueden operar y cómo. Sencillo para recursos con dueño claro.</li>
+      <li><strong>Control basado en roles (RBAC)</strong>: el usuario recibe roles y el rol determina el conjunto de acciones permitidas. Adecuado cuando la organización ya piensa en términos de "administrador", "editor", "lector".</li>
+      <li><strong>Control basado en atributos (ABAC)</strong>: la decisión depende de atributos del usuario, del recurso y del contexto (departamento, horario, ubicación). Más expresivo, más complejo de auditar.</li>
+    </ul>
+    <p>El error más frecuente es el <strong>control de acceso a nivel de objeto ausente</strong>: la aplicación verifica que el usuario está autenticado pero no comprueba que el recurso solicitado le pertenezca. Por ejemplo, un endpoint <code>GET /orders/1234</code> que devuelve el pedido siempre que el usuario tenga sesión, sin verificar que el pedido pertenezca a ese usuario. La verificación debe hacerse en el servidor, en cada acceso, contra la identidad autenticada.</p>
+    <p>Conviene centralizar la autorización en un punto (middleware, guardián de ruta, política declarativa) para evitar que cada controlador implemente su propia lógica divergente. Los frameworks modernos ofrecen abstracciones para políticas por recurso, pero la regla subyacente no cambia: el servidor decide, no el cliente.</p>
+  </section>
+
+  <section>
+    <h2>Buenas prácticas aplicables</h2>
+    <ul>
+      <li>Exigir contraseñas con longitud mínima razonable (12 caracteres) y bloquear listas de contraseñas filtradas, más que imponer reglas arbitrarias de composición.</li>
+      <li>Ofrecer segundo factor (TOTP, WebAuthn) para cuentas con privilegios.</li>
+      <li>Rotar tokens de sesión al iniciar sesión y al cambiar de rol para prevenir fijación de sesión.</li>
+      <li>Registrar intentos de autenticación fallidos y aplicar limitación de tasa (rate limiting) por IP y por cuenta.</li>
+      <li>Verificar la autorización en cada petición, no solo en la vista inicial; las APIs también son superficie de ataque.</li>
+      <li>No revelar en los mensajes de error si el fallo fue "usuario inexistente" o "contraseña incorrecta"; ambos casos deben producir el mismo mensaje genérico.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Este documento pertenece a la categoría <em>Seguridad web</em> y se complementa con el <a href="D055_owasp_vulnerabilidades.html">panorama de OWASP y vulnerabilidades</a>. La autorización a nivel de objeto se apoya en las decisiones arquitectónicas descritas en <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidores backend y estructuración de la lógica de negocio</a>, y su verificación debe integrarse en el diseño de APIs descrito en el corpus. Los fallos de autenticación y sesión aparecen recurrentemente en el Top 10 de OWASP, por lo que una estrategia robusta aquí impacta directamente en la calificación global de seguridad.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Seguridad web</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docker y contenedores</title>
+  <meta name="description" content="Fundamentos de contenedores y Docker: aislamiento con namespaces y cgroups, arquitectura cliente-daemon, imágenes por capas y ciclo de vida. Documento guía de DevOps e infraestructura.">
+  <meta name="keywords" content="docker, contenedores, imagenes, namespaces, cgroups, dockerfile, registry, devops">
+  <meta name="document-id" content="D062">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D062">
+  <header>
+    <h1>Docker y contenedores</h1>
+    <p>Documento guía de la categoría <em>DevOps e infraestructura</em>. Presenta el modelo de contenedores y organiza los temas especializados de la categoría.</p>
+  </header>
+
+  <section>
+    <h2>El problema que resuelven los contenedores</h2>
+    <p>Una aplicación web moderna rara vez es un único proceso. Un servidor backend, un frontend compilado, una base de datos, un proxy inverso y varios servicios auxiliares deben ejecutarse juntos, con versiones específicas de lenguajes y bibliotecas. El clásico "funciona en mi máquina" describe precisamente el fallo de reproducibilidad que los contenedores abordan: diferencias entre entornos de desarrollo, staging y producción provocan comportamientos divergentes.</p>
+    <p>Un <strong>contenedor</strong> empaqueta una aplicación con sus dependencias en una unidad que se ejecuta de forma aislada sobre el kernel del sistema operativo anfitrión. <strong>Docker</strong> es la herramienta que popularizó este modelo y proporciona el ciclo de vida completo: construir imágenes, distribuirlas a través de registries y ejecutarlas como contenedores.</p>
+  </section>
+
+  <section>
+    <h2>Contenedores frente a máquinas virtuales</h2>
+    <p>Una máquina virtual (VM) virtualiza hardware completo y ejecuta un sistema operativo invitado con su propio kernel. Un contenedor comparte el kernel del anfitrión y utiliza primitivas de aislamiento para separar procesos, redes y sistemas de archivos. Las consecuencias prácticas son notables: un contenedor arranca en milisegundos frente a los segundos o minutos de una VM, ocupa megabytes en lugar de gigabytes, y permite ejecutar decenas de servicios donde una VM apenas alojaría uno.</p>
+    <p>La contrapartida es que el aislamiento es menos estricto: un fallo del kernel afecta a todos los contenedores. Por eso los contenedores se combinan con otras capas de seguridad y no deben considerarse un sustituto de las VMs en escenarios de multi-tenencia fuerte. La relación con los sistemas operativos es directa: comprender <a href="../05_herramientas/D036_linux_terminal_shell_desarrollo_web.html">la línea de comandos de Linux</a>, los procesos y permisos es prerrequisito para dominar Docker.</p>
+  </section>
+
+  <section>
+    <h2>Las primitivas del kernel</h2>
+    <p>Docker no inventa el aislamiento: lo orquesta a partir de mecanismos del kernel Linux. Los <strong>namespaces</strong> proporcionan vistas aisladas de recursos como procesos (pid), red (net), puntos de montaje (mnt) y usuarios (user). Los <strong>cgroups</strong> limitan y contabilizan el consumo de CPU, memoria y E/S. Los <em>union filesystems</em> como overlayfs permiten componer el sistema de archivos del contenedor a partir de capas superpuestas. Sobre estas bases, Docker añade herramientas de construcción, distribución y ejecución que ocultan la complejidad subyacente.</p>
+  </section>
+
+  <section>
+    <h2>Arquitectura: cliente, daemon y registry</h2>
+    <p>La arquitectura de Docker se compone de tres piezas. El <strong>cliente</strong> (<code>docker</code>) interpreta comandos y los envía al <strong>daemon</strong> (<code>dockerd</code>), que ejecuta la lógica real sobre el sistema. El cliente y el daemon se comunican por una API REST sobre un socket Unix o TCP, lo que permite operar un daemon remoto. El <strong>registry</strong> (Docker Hub, GHCR, registries privados) almacena imágenes para su distribución.</p>
+    <p>Una <strong>imagen</strong> es un artefacto inmutable compuesto por capas de solo lectura. Un <strong>contenedor</strong> es una instancia en ejecución de una imagen, con una capa superior de escritura efímera. Cuando el contenedor se destruye, esa capa desaparece: por eso los datos persistentes se gestionan con volúmenes o bind mounts, como se detalla en <a href="D068_persistencia_docker_volumenes.html">persistencia en Docker</a>.</p>
+    <figure>
+      <pre><code># Construcción y ejecución básica
+docker build -t mi-api:1.0 .
+docker run --rm -p 8080:8080 mi-api:1.0
+docker push registry.example.com/mi-api:1.0</code></pre>
+      <figcaption>Ciclo mínimo: construir una imagen local, ejecutarla y publicarla en un registry.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Imágenes por capas y Dockerfile</h2>
+    <p>Un <strong>Dockerfile</strong> es la receta declarativa que describe cómo construir una imagen. Cada instrucción genera una capa que se cachea; si el contenido de una instrucción no cambia, Docker reutiliza la capa almacenada. Esto acelera las reconstrucciones, pero exige ordenar las instrucciones de la menos cambiante a la más cambiante. Copiar primero el manifiesto de dependencias (<code>package.json</code>, <code>requirements.txt</code>), instalar las dependencias y solo después copiar el código fuente es el patrón habitual para aprovechar la caché.</p>
+    <p>El tamaño de las imágenes importa: afecta al tiempo de descarga, al tiempo de arranque y a la superficie de ataque. La estrategia de <a href="D067_multi_stage_builds_imagenes_ligeras.html">multi-stage builds con imágenes base ligeras</a> reduce drásticamente ambos factores y se trata en su propio documento.</p>
+  </section>
+
+  <section>
+    <h2>Ciclo de vida y operaciones frecuentes</h2>
+    <p>Un contenedor pasa por estados: creado, en ejecución, pausado, detenido, eliminado. Los comandos habituales incluyen <code>docker ps</code> (listar activos), <code>docker logs</code> (leer salida), <code>docker exec</code> (abrir shell en un contenedor activo), <code>docker stop</code> y <code>docker rm</code>. La inspección con <code>docker inspect</code> devuelve la configuración completa en JSON, útil para depurar redes y volúmenes.</p>
+    <p>La ejecución de varios servicios coordinados —backend, base de datos, proxy— suele delegarse en <a href="D063_docker_compose.html">Docker Compose</a> durante el desarrollo y en orquestadores como Kubernetes en producción. La automatización de construcción y despliegue se integra con <a href="D064_cicd.html">pipelines de CI/CD</a>.</p>
+  </section>
+
+  <section>
+    <h2>Aplicaciones y relación con otras categorías</h2>
+    <p>Docker se utiliza para reproducibilidad de entornos de desarrollo, para empaquetar servicios de <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">backend y lógica de negocio</a> y para desplegar microservicios independientes. La configuración de contenedores forma parte de la superficie de seguridad descrita en <a href="../08_seguridad/D055_owasp_vulnerabilidades.html">OWASP y vulnerabilidades</a>: imágenes con credenciales, puertos abiertos innecesarios o permisos excesivos son vectores recurrentes.</p>
+    <p>El control de versiones con <a href="../05_herramientas/D034_git_control_versiones_modelo_datos.html">Git</a> es el disparador natural de construcciones de imágenes, y las prácticas de <a href="../07_ingenieria/D048_clean_code_calidad_codigo.html">Clean Code y calidad de código</a> se reflejan en Dockerfiles legibles y mantenibles. El despliegue de contenedores se apoya en las decisiones arquitectónicas de <a href="../06_arquitectura/D041_arquitectura_software_atributos_calidad.html">arquitectura de software</a>, y se integra con las tendencias del <a href="../10_ecosistema/D069_ecosistema_web_tendencias.html">ecosistema web</a> que incluyen plataformas de ejecución serverless y contenedores gestionados.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

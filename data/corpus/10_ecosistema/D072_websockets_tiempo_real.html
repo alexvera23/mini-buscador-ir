@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebSockets y aplicaciones en tiempo real</title>
+  <meta name="description" content="Comunicación bidireccional persistente con WebSockets: protocolo, handshake, escalado horizontal, alternativas (SSE, long polling, WebRTC) y casos de uso en aplicaciones colaborativas.">
+  <meta name="keywords" content="websockets, tiempo real, sse, long polling, webrtc, colaboracion, pubsub, escalado">
+  <meta name="document-id" content="D072">
+  <meta name="category-id" content="C10">
+</head>
+<body>
+<article id="D072">
+  <header>
+    <h1>WebSockets y aplicaciones en tiempo real</h1>
+    <p>Documento especializado dentro de la categoría <em>Ecosistema web y tendencias</em>. Aborda la comunicación persistente y su papel en productos colaborativos.</p>
+  </header>
+
+  <section>
+    <h2>Las limitaciones del modelo request-response</h2>
+    <p>HTTP fue diseñado para que un cliente solicite un recurso y un servidor responda. El cliente inicia la conversación, el servidor responde y la conexión, en HTTP/1.1, puede reutilizarse para peticiones posteriores, pero la dirección del flujo sigue siendo cliente → servidor. Este modelo es perfecto para páginas y APIs, y terrible para aplicaciones donde el servidor necesita notificar al cliente en el instante en que ocurre un evento: chats, editores colaborativos, tableros de trading, notificaciones en vivo, juegos multijugador.</p>
+    <p>Históricamente se resolvió con <em>polling</em>: el cliente pregunta al servidor cada pocos segundos si hay novedades. Es ineficiente —muchas peticiones sin cambios— y añade latencia entre el evento y su visualización. <strong>Long polling</strong> mejora el modelo manteniendo la petición abierta hasta que hay algo que devolver, pero consume conexiones y complica el escalado. Los <strong>WebSockets</strong> resuelven el problema en su raíz.</p>
+  </section>
+
+  <section>
+    <h2>El protocolo WebSocket</h2>
+    <p>Un WebSocket es una conexión TCP bidireccional y persistente, establecida tras un <em>handshake</em> especial sobre HTTP. El cliente envía una petición HTTP con cabeceras <code>Upgrade: websocket</code> y <code>Connection: Upgrade</code>, junto con una clave aleatoria. El servidor responde con <code>101 Switching Protocols</code> y un hash derivado de esa clave. A partir de ese momento, ambos extremos pueden enviarse marcos (frames) de datos sin el overhead de cabeceras HTTP por mensaje.</p>
+    <pre><code>// Cliente en JavaScript
+const ws = new WebSocket("wss://app.example.com/chat");
+ws.addEventListener("open", () => ws.send(JSON.stringify({ tipo: "join", sala: "general" })));
+ws.addEventListener("message", (event) => {
+  const data = JSON.parse(event.data);
+  renderMensaje(data);
+});
+ws.addEventListener("close", () => console.log("desconectado"));</code></pre>
+    <p>El esquema es <code>ws://</code> para conexiones sin TLS y <code>wss://</code> para conexiones cifradas. En producción solo debe usarse <code>wss://</code>: el contenido de los marcos no viaja cifrado por sí mismo, depende del TLS subyacente.</p>
+  </section>
+
+  <section>
+    <h2>Arquitectura en el servidor</h2>
+    <p>Mantener conexiones persistentes cambia el modelo operativo del servidor. Un servidor HTTP típico procesa peticiones cortas y libera recursos; un servidor de WebSockets mantiene un descriptor de archivo y estado en memoria por cliente conectado. Algunas consecuencias:</p>
+    <ul>
+      <li><strong>Límite de conexiones por proceso</strong>: los sistemas operativos imponen límites de descriptores; la configuración de <code>ulimit</code> y el dimensionamiento son críticos.</li>
+      <li><strong>Escalado horizontal</strong>: cuando hay varios servidores detrás de un balanceador, un cliente conectado al servidor A no recibe mensajes enviados por un cliente del servidor B. Se necesita un mecanismo de publicación/suscripción (Redis Pub/Sub, NATS, Kafka) que distribuya los eventos entre instancias.</li>
+      <li><strong>Afinity de sesión</strong>: algunas implementaciones requieren que el cliente permanezca en el mismo servidor durante la vida de la conexión (<em>sticky sessions</em>), lo que complica el balanceo.</li>
+      <li><strong>Reconexión</strong>: la red es inestable. El cliente debe implementar reconexión con retroceso exponencial y, si el protocolo lo requiere, resincronización del estado.</li>
+    </ul>
+    <p>Las conexiones también deben autenticarse. Como el handshake inicial es HTTP, es posible validar cookies o tokens antes de aceptar el upgrade. Una vez establecida la conexión, el servidor debe verificar la autorización de cada mensaje que recibe, no solo la del momento de conexión.</p>
+  </section>
+
+  <section>
+    <h2>Alternativas y cuándo elegirlas</h2>
+    <p>WebSocket no es la única opción para tiempo real. Cada alternativa tiene su lugar:</p>
+    <ul>
+      <li><strong>Server-Sent Events (SSE)</strong>: flujo unidireccional servidor → cliente sobre HTTP estándar. Ideal para notificaciones, actualizaciones de estado, paneles de solo lectura. Más simple de implementar y compatible con proxies e infraestructura HTTP convencional.</li>
+      <li><strong>Long polling</strong>: útil cuando la infraestructura no permite conexiones largas o WebSocket está bloqueado por proxies corporativos.</li>
+      <li><strong>WebRTC</strong>: comunicación peer-to-peer con baja latencia para audio, vídeo y datos. Apropiado cuando los participantes se comunican directamente sin un servidor central de datos.</li>
+      <li><strong>WebTransport</strong>: nueva API basada en QUIC que ofrece streams y datagramas sobre HTTP/3. Su soporte aún es parcial, pero resuelve algunos problemas de WebSocket (multiplexación, control de flujo por stream).</li>
+    </ul>
+    <p>La regla práctica: si el flujo es unidireccional del servidor al cliente, SSE suele ser suficiente y más simple. Si la comunicación es bidireccional con mensajes frecuentes de ambos lados, WebSocket es la elección natural. Si los clientes se comunican entre sí con baja latencia, WebRTC.</p>
+  </section>
+
+  <section>
+    <h2>Casos de uso</h2>
+    <p>Las aplicaciones colaborativas modernas —editores de documentos, tableros Kanban, herramientas de diseño— combinan WebSockets con modelos de resolución de conflictos como CRDT (Conflict-free Replicated Data Types) u OT (Operational Transformation), que garantizan convergencia cuando dos usuarios editan lo mismo. Los chats, los videojuegos en línea, los sistemas de subastas en tiempo real y las notificaciones transversales completan el catálogo de casos típicos.</p>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Las aplicaciones en tiempo real se apoyan en la arquitectura frontend descrita en <a href="../02_frontend/D011_arquitectura_componentes_frontend.html">arquitectura de componentes, flujo de datos y renderizado</a> y en los fundamentos de servidores de <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">backend y lógica de negocio</a>. El proxy inverso que sirve de entrada a la aplicación debe configurarse para permitir el upgrade a WebSocket, como se describe en <a href="../09_devops/D066_nginx_observabilidad.html">Nginx y observabilidad</a>. El documento guía de la categoría es <a href="D069_ecosistema_web_tendencias.html">Ecosistema web y tendencias</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Ecosistema web y tendencias</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

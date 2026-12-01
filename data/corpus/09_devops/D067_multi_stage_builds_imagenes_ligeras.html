@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-stage builds e imágenes base ligeras (Alpine, slim, distroless)</title>
+  <meta name="description" content="Construcción de imágenes Docker pequeñas y seguras con multi-stage builds, imágenes base Alpine, slim y distroless. Reducción de superficie de ataque y optimización de caché.">
+  <meta name="keywords" content="multi-stage build, dockerfile, alpine, slim, distroless, imagenes ligeras, superficie de ataque">
+  <meta name="document-id" content="D067">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D067">
+  <header>
+    <h1>Multi-stage builds e imágenes base ligeras (Alpine, slim, distroless)</h1>
+    <p>Documento especializado dentro de la categoría <em>DevOps e infraestructura</em>. Trata la optimización de tamaño y seguridad de las imágenes de contenedor.</p>
+  </header>
+
+  <section>
+    <h2>El coste de una imagen inflada</h2>
+    <p>Una imagen Docker que ronda el gigabyte no es un caso aislado: incluye compiladores, cabeceras, cachés de gestores de paquetes, herramientas de depuración y, en muchos casos, el código fuente completo junto al artefacto. Las consecuencias son concretas. El tiempo de descarga en cada despliegue se multiplica, los registries almacenan más bytes, el arranque en frío de funciones serverless penaliza, y cada herramienta instalada es una vulnerabilidad potencial que los escáneres de seguridad reportarán.</p>
+    <p>El tamaño no es una cuestión estética: es un atributo operativo y de seguridad. La disciplina para controlarlo se apoya en dos técnicas complementarias: separar el entorno de construcción del de ejecución mediante <em>multi-stage builds</em>, y elegir imágenes base mínimas.</p>
+  </section>
+
+  <section>
+    <h2>Multi-stage builds</h2>
+    <p>Un Dockerfile tradicional condensa construcción y ejecución en una sola imagen. El <strong>multi-stage build</strong> permite declarar varias etapas, cada una con su imagen base, y copiar selectivamente artefactos de una etapa a otra. La imagen final solo contiene lo necesario para ejecutar, no para compilar.</p>
+    <pre><code># Etapa 1: construcción
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Etapa 2: ejecución
+FROM node:20-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/node_modules ./node_modules
+COPY package*.json ./
+EXPOSE 8080
+USER node
+CMD ["node", "dist/server.js"]</code></pre>
+    <p>El resultado contiene solo el artefacto compilado y las dependencias de producción. Las dependencias de desarrollo, los archivos fuente, la caché de <code>npm</code> y las herramientas de compilación quedan fuera. En un proyecto real, esta separación suele reducir el tamaño de 800 MB a 150-250 MB.</p>
+    <p>La etiqueta <code>AS nombre</code> bautiza cada etapa, y <code>COPY --from=nombre</code> copia archivos entre ellas. La etapa final es la que produce la imagen resultante; las anteriores se descartan. Esto permite también ejecutar pruebas durante la construcción: si las pruebas fallan, la imagen no se genera.</p>
+  </section>
+
+  <section>
+    <h2>Imágenes base: Alpine, slim, distroless</h2>
+    <p>La elección de la imagen base tiene tanto impacto como la separación de etapas:</p>
+    <ul>
+      <li><strong>Imágenes completas</strong> (por ejemplo <code>node:20</code>): incluyen Debian completo, herramientas de compilación y utilidades del sistema. Cómodas para desarrollo, excesivas para producción.</li>
+      <li><strong>Slim</strong> (<code>node:20-slim</code>): Debian reducido, sin paquetes recomendados ni documentación. Mantiene glibc y el gestor apt, lo que facilita instalar dependencias nativas si es necesario.</li>
+      <li><strong>Alpine</strong> (<code>node:20-alpine</code>): basada en musl libc y BusyBox. Imágenes de 5-50 MB. Excelente para reducir tamaño, pero puede presentar incompatibilidades con binarios compilados contra glibc o con extensiones nativas que no ofrecen binarios precompilados para musl.</li>
+      <li><strong>Distroless</strong> (imágenes <code>gcr.io/distroless/*</code> de Google): contienen solo el runtime del lenguaje y las dependencias estrictas. Sin shell, sin gestor de paquetes, sin utilidades. Reducen al mínimo la superficie de ataque: aunque un atacante logre ejecución, no hay shell al que escapar. Como contrapartida, la depuración en caliente es más difícil.</li>
+    </ul>
+    <p>La elección es un compromiso entre tamaño, compatibilidad y operabilidad. Alpine y slim son opciones seguras por defecto; distroless es preferible en servicios de alta seguridad cuando el equipo tiene prácticas de depuración basadas en logs y trazas en lugar de sesiones interactivas.</p>
+  </section>
+
+  <section>
+    <h2>Caché de capas y orden de instrucciones</h2>
+    <p>La construcción por capas de Docker cachea cada instrucción. Si una capa cambia, todas las posteriores se reconstruyen. El orden de las instrucciones determina la eficiencia:</p>
+    <pre><code># MAL: cualquier cambio en el código invalida la instalación de dependencias
+COPY . .
+RUN npm ci
+
+# BIEN: las dependencias solo se reinstalan si package*.json cambia
+COPY package*.json ./
+RUN npm ci
+COPY . .</code></pre>
+    <p>El uso de <code>.dockerignore</code> complementa esta disciplina: excluir <code>node_modules</code>, <code>.git</code>, archivos de pruebas locales y artefactos de construcción del contexto enviado al daemon reduce el tiempo de construcción y evita incluir archivos innecesarios.</p>
+  </section>
+
+  <section>
+    <h2>Errores frecuentes</h2>
+    <ul>
+      <li>Ejecutar como <code>root</code>: añadir <code>USER node</code> (o el usuario correspondiente) limita el impacto de una vulnerabilidad de ejecución remota.</li>
+      <li>Hornear secretos en la imagen: las variables <code>ARG</code> quedan registradas en el historial de la imagen. Los secretos deben inyectarse en tiempo de ejecución.</li>
+      <li>Actualizar paquetes sin fijar versiones: los builds dejan de ser reproducibles. Fijar versiones de imagen por digest (<code>node:20-alpine@sha256:...</code>) garantiza estabilidad.</li>
+      <li>Copiar la caché de dependencias de desarrollo en la imagen final: revisar qué se copia entre etapas.</li>
+      <li>Ignorar los escaneos de vulnerabilidades de la imagen resultante; herramientas como Trivy o Grype detectan bibliotecas con CVEs conocidas.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Este documento profundiza en una práctica concreta dentro de <a href="D062_docker_contenedores.html">Docker y contenedores</a>. Las imágenes optimizadas se ejecutan con <a href="D063_docker_compose.html">Docker Compose</a> en desarrollo y se construyen en pipelines de <a href="D064_cicd.html">CI/CD</a>. La reducción de superficie de ataque se complementa con las prácticas de <a href="../08_seguridad/D061_configuracion_seguridad_incorrecta.html">endurecimiento frente a configuraciones incorrectas</a> y con la gestión de datos persistentes abordada en <a href="D068_persistencia_docker_volumenes.html">persistencia en Docker</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

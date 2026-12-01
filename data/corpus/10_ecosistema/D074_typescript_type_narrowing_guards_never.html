@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Type narrowing, type guards y exhaustividad con never en TypeScript</title>
+  <meta name="description" content="Mecanismos avanzados del sistema de tipos de TypeScript: estrechamiento (narrowing), guards definidos por el usuario, uniones discriminadas y comprobación de exhaustividad con never.">
+  <meta name="keywords" content="typescript, type narrowing, type guards, never, uniones discriminadas, exhaustividad, tipado">
+  <meta name="document-id" content="D074">
+  <meta name="category-id" content="C10">
+</head>
+<body>
+<article id="D074">
+  <header>
+    <h1>Type narrowing, type guards y exhaustividad con never en TypeScript</h1>
+    <p>Documento especializado dentro de la categoría <em>Ecosistema web y tendencias</em>. Examina los mecanismos de tipado avanzado que hacen de TypeScript una herramienta de diseño, no solo de verificación.</p>
+  </header>
+
+  <section>
+    <h2>Estrechar tipos: del tipo ancho al tipo concreto</h2>
+    <p>TypeScript asigna a las variables un <em>tipo estático</em>: <code>string | number</code>, <code>User | null</code>, <code>Result&lt;T&gt;</code>. Es frecuente que, tras una comprobación en tiempo de ejecución, el tipo de una variable se conozca con más precisión. Ese proceso de refinar el tipo se llama <strong>type narrowing</strong> o estrechamiento.</p>
+    <p>El compilador reconoce varias construcciones que estrechan tipos de forma automática:</p>
+    <ul>
+      <li><code>typeof x === "string"</code>: estrecha a <code>string</code> dentro del bloque.</li>
+      <li><code>x instanceof Date</code>: estrecha a <code>Date</code>.</li>
+      <li><code>"propiedad" in objeto</code>: estrecha a las ramas que contienen esa propiedad.</li>
+      <li><code>x === null</code> o <code>x !== undefined</code>: elimina <code>null</code> o <code>undefined</code> del tipo.</li>
+      <li>Comprobaciones de igualdad contra literales: <code>estado === "activo"</code> estrecha <code>estado</code> al tipo <code>"activo"</code>.</li>
+    </ul>
+    <pre><code>function formatear(valor: string | number): string {
+  if (typeof valor === "number") {
+    return valor.toFixed(2); // aquí valor es number
+  }
+  return valor.trim(); // aquí valor es string
+}</code></pre>
+    <p>El compilador elimina las ramas imposibles. En el ejemplo, dentro del <code>if</code> el tipo es <code>number</code>; después del <code>if</code>, <code>string</code>. Este mecanismo es lo que hace al código con tipos unión manejable sin conversiones forzadas.</p>
+  </section>
+
+  <section>
+    <h2>Type guards definidos por el usuario</h2>
+    <p>A veces las comprobaciones no son triviales: verificar que un objeto cumple una interfaz compleja, que un valor proviene de una API concreta o que un array contiene elementos de un tipo específico. En estos casos, TypeScript permite escribir funciones que actúan como <strong>type guards</strong>: el valor de retorno es un predicado de tipo (<code>x is T</code>).</p>
+    <pre><code>interface Usuario { id: string; nombre: string; }
+interface Producto { id: string; precio: number; }
+
+function esUsuario(x: unknown): x is Usuario {
+  return (
+    typeof x === "object" && x !== null &&
+    "nombre" in x && typeof (x as any).nombre === "string"
+  );
+}
+
+function procesar(item: unknown) {
+  if (esUsuario(item)) {
+    console.log(item.nombre); // TypeScript sabe que es Usuario
+  }
+}</code></pre>
+    <p>El compilador confía en la implementación del guard: si la función está mal escrita, el tipo que promete puede no corresponder con la realidad, y el código posterior asumirá garantías falsas. Los type guards son un contrato que el desarrollador se compromete a cumplir; la verificación de la implementación es responsabilidad humana.</p>
+    <p>Para validaciones exhaustivas de datos externos (respuestas de API, JSON parseado) conviene delegar en bibliotecas como Zod, Valibot o io-ts, que generan guards correctos a partir de un esquema declarado, evitando errores manuales.</p>
+  </section>
+
+  <section>
+    <h2>Uniones discriminadas</h2>
+    <p>El patrón más potente que combina narrowing y exhaustividad es la <strong>unión discriminada</strong> (<em>discriminated union</em>): un tipo compuesto por varios miembros que comparten una propiedad literal —el discriminante— con valores distintos en cada uno.</p>
+    <pre><code>type Estado =
+  | { tipo: "cargando" }
+  | { tipo: "exito"; datos: string[] }
+  | { tipo: "error"; mensaje: string };
+
+function render(e: Estado): string {
+  switch (e.tipo) {
+    case "cargando": return "Cargando...";
+    case "exito": return e.datos.join(", ");
+    case "error": return "Error: " + e.mensaje;
+  }
+}</code></pre>
+    <p>El discriminante <code>tipo</code> permite al compilador saber exactamente qué propiedades existen en cada rama. No hay acceso a <code>datos</code> cuando el estado es <code>error</code>, porque el compilador lo rechazaría. Es un patrón que hace imposibles en tiempo de compilación los errores que en JavaScript clásico se descubren en producción.</p>
+  </section>
+
+  <section>
+    <h2>Exhaustividad con never</h2>
+    <p>La <strong>exhaustividad</strong> es la garantía de que todos los casos posibles están cubiertos. TypeScript puede verificarla usando el tipo <code>never</code>: si en una rama el valor se ha estrechado tanto que no puede ser de ningún tipo, el compilador lo tipa como <code>never</code>. Asignar un valor a una variable de tipo <code>never</code> es un error, y esa es precisamente la señal de alerta que se busca.</p>
+    <pre><code>function assertNever(x: never): never {
+  throw new Error("Caso no manejado: " + JSON.stringify(x));
+}
+
+function render(e: Estado): string {
+  switch (e.tipo) {
+    case "cargando": return "Cargando...";
+    case "exito": return e.datos.join(", ");
+    case "error": return "Error: " + e.mensaje;
+    default: return assertNever(e);
+  }
+}</code></pre>
+    <p>Si en el futuro alguien añade un cuarto estado <code>{ tipo: "vacio" }</code> al tipo <code>Estado</code> y olvida manejarlo en <code>render</code>, el compilador señalará el error en la llamada a <code>assertNever</code>: <code>e</code> ya no es <code>never</code> porque el nuevo estado no está contemplado. La exhaustividad no es solo una comprobación estática: es una herramienta de mantenimiento que protege los refactors.</p>
+  </section>
+
+  <section>
+    <h2>Limitaciones y buenas prácticas</h2>
+    <ul>
+      <li><strong>El tipo no es la validación de runtime</strong>: un <code>as Usuario</code> miente al compilador si el objeto real no cumple la interfaz. Los datos externos deben pasar por validadores reales.</li>
+      <li><strong>Evitar <code>as</code> y <code>any</code></strong>: las conversiones forzadas anulan el sistema de tipos. Su uso debe justificarse y aislarse.</li>
+      <li><strong>Preferir uniones discriminadas a booleanos combinados</strong>: <code>{ cargando: true, error: null }</code> permite estados imposibles que una unión discriminada no permite.</li>
+      <li><strong>Usar <code>strictNullChecks</code></strong>: sin esta opción, la mitad del narrowing deja de tener sentido, porque <code>null</code> se cuela en todos los tipos.</li>
+      <li><strong>Activar <code>exactOptionalPropertyTypes</code> y <code>noUncheckedIndexedAccess</code></strong> en proyectos con estándares altos: descubren errores sutiles de acceso a propiedades opcionales y a índices de arrays.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>TypeScript es la base de tipado de plataformas como Angular, descrito en <a href="../02_frontend/D014_angular_arquitectura_plataforma_cli.html">Introducción a Angular como plataforma integral de desarrollo frontend</a>, y del frontend moderno en general. Los editores e IDEs aprovechan el sistema de tipos para refactorización segura, como se describe en <a href="../05_herramientas/D037_editores_ide_entorno_desarrollo_web.html">Editores de código e IDEs</a>. El patrón de uniones discriminadas es especialmente útil al modelar estados en <a href="../02_frontend/D011_arquitectura_componentes_frontend.html">arquitectura de componentes y flujo de datos</a>, y los validadores de esquemas como Zod complementan la verificación de contratos de API descrita en <a href="../03_backend/D023_diseno_apis_web_principios_contratos.html">Diseño de APIs web</a>. El documento guía de la categoría es <a href="D069_ecosistema_web_tendencias.html">Ecosistema web y tendencias</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Ecosistema web y tendencias</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

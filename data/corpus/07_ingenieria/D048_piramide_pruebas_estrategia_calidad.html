@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pirámide de pruebas y estrategia integral de calidad en software web</title>
+  <meta name="description" content="Sirve como entrada a la categoría Testing y calidad, explicando la distribución entre pruebas unitarias, de integración y extremo a extremo (E2E), cobertura útil y prevención de pruebas frágiles. No enseña sintaxis de un runner específico. Requiere haber desarrollado componentes frontend y backend. Enlaza con unitarias, integración, E2E y CI/CD.">
+  <meta name="keywords" content="testing, piramide-pruebas, calidad-software, cobertura, estrategia">
+  <meta name="doc-id" content="D048">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="piramide_pruebas_estrategia_calidad">
+</head>
+<body>
+  <article data-doc-id="D048" data-category-id="C07" data-slug="piramide_pruebas_estrategia_calidad">
+    <header>
+      <h1>Pirámide de pruebas y estrategia integral de calidad en software web</h1>
+      <p>Distribución óptima entre niveles de prueba, diseño bajo el patrón AAA, interpretación crítica de métricas de cobertura y automatización en entrega continua.</p>
+    </header>
+
+    <section>
+      <h2>La pirámide de pruebas como guía económica y técnica</h2>
+      <p>En la ingeniería de sistemas web modernos, confiar exclusivamente en verificaciones manuales antes de cada despliegue vuelve lentos los lanzamientos y deja expuestas regresiones silenciosas. Formulada por Mike Cohn, la <strong>pirámide de pruebas</strong> propone estructurar la suite automatizada en tres niveles según su costo de ejecución, velocidad de retroalimentación y alcance de integración:</p>
+      <ul>
+        <li><strong>Base — Pruebas unitarias:</strong> Son las más numerosas, rápidas (milisegundos) y baratas de mantener. Verifican de forma aislada funciones puras, reglas de dominio y componentes individuales sin red ni almacenamiento externo.</li>
+        <li><strong>Nivel intermedio — Pruebas de integración:</strong> Valida que distintos módulos colaboren correctamente entre sí y con infraestructura real o contenedorizada (consultas contra bases de datos, contratos de endpoints HTTP, colas de mensajes).</li>
+        <li><strong>Cúspide — Pruebas de extremo a extremo (End-to-End / E2E):</strong> Simulan flujos críticos completos de usuario desde un navegador real atravesando interfaz, red, backend y persistencia. Son las más lentas y costosas, por lo que deben reservarse para recorridos esenciales de negocio.</li>
+      </ul>
+      <p>Invertir esta pirámide —generando un "cono de helado" repleto de lentas pruebas de interfaz y escasas pruebas unitarias— provoca suites que tardan horas en ejecutarse y fallan de forma intermitente (<em>flaky tests</em>), erosionando la confianza del equipo.</p>
+    </section>
+
+    <section>
+      <h2>Estructura legible de una prueba: el patrón AAA</h2>
+      <p>Toda prueba automatizada mantenible comunica claramente qué escenario evalúa mediante una separación en tres fases conocida como <strong>AAA (Arrange, Act, Assert)</strong>:</p>
+      <ol>
+        <li><strong>Arrange (Preparar):</strong> Inicializa los datos de entrada, precondiciones y colaboradores necesarios.</li>
+        <li><strong>Act (Actuar):</strong> Ejecuta exactamente la operación o comportamiento bajo prueba.</li>
+        <li><strong>Assert (Afirmar):</strong> Verifica que el resultado obtenido o el efecto observable coincida con la especificación esperada.</li>
+      </ol>
+      <pre><code>// Ejemplo conceptual siguiendo el patrón AAA
+test('aplica descuento del 15% cuando el carrito supera 1000 unidades monetarias', () =&gt; {
+  // Arrange
+  const subtotal = 1200;
+  const esClienteFrecuente = true;
+
+  // Act
+  const totalFinal = calcularTotalConDescuento(subtotal, esClienteFrecuente);
+
+  // Assert
+  expect(totalFinal).toBe(1020);
+});</code></pre>
+    </section>
+
+    <section>
+      <h2>Cobertura de código: utilidad y límites</h2>
+      <p>Las herramientas de <strong>cobertura de código</strong> (<em>code coverage</em>) miden qué porcentaje de líneas, ramas condicionales o funciones fueron ejecutadas durante la suite de pruebas. Aunque resultan valiosas para detectar zonas críticas completamente huérfanas de verificación, alcanzar un 100 % de cobertura no garantiza ausencia de errores si las aserciones son superficiales o no contemplan casos límite (valores nulos, desbordamientos, concurrencia). El objetivo es lograr cobertura significativa sobre reglas de negocio y rutas críticas.</p>
+    </section>
+
+    <section>
+      <h2>Ecosistema de calidad a lo largo del ciclo de desarrollo</h2>
+      <p>Una estrategia madura combina múltiples capas de defensa que se ejecutan automáticamente en cada integración:</p>
+      <ul>
+        <li>Revisa <a href="D049_pruebas_unitarias_dobles_mocks_stubs.html">pruebas unitarias y dobles de prueba (mocks, stubs y spies)</a> para aislar unidades lógicas.</li>
+        <li>Consulta <a href="D050_pruebas_integracion_bases_datos_apis.html">pruebas de integración en APIs y bases de datos</a> y <a href="D051_pruebas_e2e_playwright_cypress.html">pruebas E2E con Playwright y Cypress</a> para validar flujos completos.</li>
+        <li>Explora <a href="D052_tdd_desarrollo_guiado_por_pruebas.html">TDD (Desarrollo Guiado por Pruebas)</a> como disciplina de diseño, el <a href="D053_linters_formateadores_analisis_estatico.html">análisis estático con linters y formateadores</a> como primera barrera preventiva, y la auditoría de <a href="D054_rendimiento_web_core_web_vitals_lighthouse.html">rendimiento web con Core Web Vitals y Lighthouse</a> para proteger la experiencia del usuario final.</li>
+      </ul>
+    </section>
+  </article>
+</body>
+</html>

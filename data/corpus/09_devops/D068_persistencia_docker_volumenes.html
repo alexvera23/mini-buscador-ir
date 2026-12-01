@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Persistencia en Docker: volúmenes nombrados, bind mounts y tmpfs</title>
+  <meta name="description" content="Gestión de datos persistentes en contenedores Docker: diferencias entre volúmenes nombrados, bind mounts y tmpfs, casos de uso y buenas prácticas de copia de seguridad.">
+  <meta name="keywords" content="docker volumenes, bind mount, tmpfs, persistencia, backups, datos, postgres">
+  <meta name="document-id" content="D068">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D068">
+  <header>
+    <h1>Persistencia en Docker: volúmenes nombrados, bind mounts y tmpfs</h1>
+    <p>Documento especializado dentro de la categoría <em>DevOps e infraestructura</em>. Aborda dónde y cómo almacenar datos que sobreviven al contenedor.</p>
+  </header>
+
+  <section>
+    <h2>Contenedores efímeros, datos duraderos</h2>
+    <p>El sistema de archivos de un contenedor está diseñado para ser desechable. La capa de escritura se crea al arrancar y se destruye al eliminar el contenedor. Esta propiedad es una virtud para el código y la configuración —se garantiza que el estado inicial es siempre reproducible— y un problema para los datos que deben persistir: bases de datos, archivos subidos por usuarios, logs que se van a analizar, cachés compartidas entre servicios.</p>
+    <p>Docker ofrece tres mecanismos para gestionar datos persistentes. La elección no es arbitraria: cada uno tiene un modelo de ciclo de vida, una ubicación y unas implicaciones de rendimiento y portabilidad diferentes.</p>
+  </section>
+
+  <section>
+    <h2>Volúmenes nombrados</h2>
+    <p>Un <strong>volumen nombrado</strong> es un directorio gestionado por Docker, almacenado en una ubicación del sistema anfitrión que Docker controla (habitualmente <code>/var/lib/docker/volumes/</code>). Se crea de forma explícita o implícita y se referencia por nombre.</p>
+    <pre><code>docker volume create pgdata
+docker run -d --name db \
+  -v pgdata:/var/lib/postgresql/data \
+  postgres:16-alpine</code></pre>
+    <p>Los volúmenes tienen un ciclo de vida independiente del contenedor: sobreviven a <code>docker rm</code> y a <code>docker compose down</code> (salvo que se use <code>-v</code>). Son el mecanismo recomendado para datos que deben persistir y ser gestionados por Docker. Funcionan igual en Linux, macOS y Windows con Docker Desktop, y su rendimiento es el del sistema de archivos nativo del anfitrión, sin la penalización que pueden sufrir los bind mounts en escritorios macOS por la traducción entre sistemas de archivos.</p>
+    <p>En Docker Compose se declaran en el bloque <code>volumes</code> de nivel superior y se referencian desde los servicios. La separación explícita hace visible la topología de datos de la aplicación.</p>
+  </section>
+
+  <section>
+    <h2>Bind mounts</h2>
+    <p>Un <strong>bind mount</strong> monta un directorio o archivo concreto del sistema anfitrión dentro del contenedor. El contenedor ve exactamente el contenido del anfitrión y cualquier cambio se refleja de inmediato en ambos lados.</p>
+    <pre><code>docker run -v "$(pwd)/config:/etc/app/config:ro" mi-app
+docker run -v "$(pwd)/src:/app/src" mi-app-dev</code></pre>
+    <p>Son ideales para desarrollo: montar el código fuente permite que el contenedor vea los cambios del editor sin reconstruir la imagen, y las herramientas de <em>hot reload</em> funcionan con normalidad. También se usan para inyectar archivos de configuración que no deben hornearse en la imagen, con la opción <code>:ro</code> (read-only) para evitar que el contenedor los modifique.</p>
+    <p>La contrapartida es que la ruta del anfitrión debe existir y ser accesible; el contenedor depende de la estructura del sistema anfitrión, lo que reduce la portabilidad. En macOS y Windows, los bind mounts sobre el sistema de archivos del host virtualizado pueden tener rendimiento notablemente inferior al de un volumen nombrado.</p>
+  </section>
+
+  <section>
+    <h2>tmpfs</h2>
+    <p>Un montaje <strong>tmpfs</strong> almacena los datos en memoria RAM. Se destruye al detener el contenedor y no toca el disco. Es útil para secretos efímeros, cachés en memoria o directorios temporales de alto rendimiento que no necesitan persistir.</p>
+    <pre><code>docker run --tmpfs /tmp:rw,size=64m mi-app</code></pre>
+    <p>En Docker Compose, el servicio declara <code>tmpfs: /tmp</code>. Es importante dimensionar el tamaño con <code>size</code> para evitar que un proceso descontrolado consuma toda la memoria del anfitrión.</p>
+  </section>
+
+  <section>
+    <h2>Comparación y criterios de elección</h2>
+    <ul>
+      <li><strong>Persistencia entre reinicios y portabilidad</strong>: volúmenes nombrados.</li>
+      <li><strong>Edición en vivo desde el anfitrión</strong>: bind mounts, en desarrollo.</li>
+      <li><strong>Configuración inyectada de solo lectura</strong>: bind mount con <code>:ro</code>.</li>
+      <li><strong>Datos temporales en memoria</strong>: tmpfs.</li>
+      <li><strong>Datos de base de datos en producción</strong>: volumen nombrado, respaldado por un sistema de copias y, en entornos serios, por almacenamiento externo gestionado (RDS, Cloud SQL) en lugar de un contenedor local.</li>
+    </ul>
+    <p>Una confusión habitual es usar bind mounts para bases de datos en producción. Es posible, pero mezcla la gestión de datos con la estructura del anfitrión y complica las copias y migraciones. Para producción, o se usa un volumen nombrado con política de backup explícita, o se externaliza la base de datos a un servicio gestionado.</p>
+  </section>
+
+  <section>
+    <h2>Copias de seguridad</h2>
+    <p>Un volumen no es una copia de seguridad. Protege frente al borrado accidental del contenedor, pero no frente a la corrupción de datos, el borrado del volumen o el fallo del disco. La estrategia mínima incluye:</p>
+    <ul>
+      <li>Volcados lógicos periódicos (por ejemplo <code>pg_dump</code>) o snapshots del volumen.</li>
+      <li>Almacenamiento de las copias en una ubicación distinta del anfitrión (otro servidor, almacenamiento de objetos).</li>
+      <li>Verificación periódica de que la restauración funciona; una copia que nunca se ha probado no es una copia fiable.</li>
+      <li>Retención definida y política de borrado conforme a la normativa aplicable.</li>
+    </ul>
+    <p>Docker proporciona <code>docker run --rm -v pgdata:/from -v $(pwd):/backup alpine tar czf /backup/pgdata.tgz -C /from .</code> como patrón básico para copiar el contenido de un volumen a un archivo comprimido en el anfitrión, pero en producción se prefiere automatizar volcados lógicos desde la propia base de datos.</p>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Este documento complementa los fundamentos de <a href="D062_docker_contenedores.html">Docker y contenedores</a> y se aplica directamente al levantar pilas con <a href="D063_docker_compose.html">Docker Compose</a>. La gestión de datos se relaciona con las prácticas de <a href="../04_bases_datos/D027_bases_datos_relacionales_modelo_sql.html">bases de datos relacionales</a> y con la configuración segura de <a href="../08_seguridad/D061_configuracion_seguridad_incorrecta.html">entornos de producción</a>. Las imágenes que acceden a estos volúmenes se construyen con las técnicas de <a href="D067_multi_stage_builds_imagenes_ligeras.html">multi-stage builds</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docker Compose</title>
+  <meta name="description" content="Orquestación declarativa de aplicaciones multi-contenedor con Docker Compose: servicios, redes, volúmenes, perfiles y flujos de desarrollo local frente a producción.">
+  <meta name="keywords" content="docker compose, docker-compose.yml, servicios, redes, volumenes, orquestacion local">
+  <meta name="document-id" content="D063">
+  <meta name="category-id" content="C09">
+</head>
+<body>
+<article id="D063">
+  <header>
+    <h1>Docker Compose</h1>
+    <p>Documento especializado dentro de la categoría <em>DevOps e infraestructura</em>. Explica cómo describir y levantar aplicaciones compuestas por varios contenedores.</p>
+  </header>
+
+  <section>
+    <h2>Por qué un contenedor no siempre es suficiente</h2>
+    <p>Una aplicación web completa rara vez se ejecuta con un único contenedor. El backend necesita una base de datos, un servidor de caché, un frontend compilado servido por un proxy, y quizás una cola de mensajes. Levantar cada contenedor manualmente con <code>docker run</code>, crear redes y conectar volúmenes es tedioso y propenso a errores: los comandos se vuelven largos, difíciles de reproducir y de mantener en el tiempo.</p>
+    <p><strong>Docker Compose</strong> resuelve este problema con un enfoque declarativo: un archivo YAML describe los servicios, redes y volúmenes de una aplicación completa, y un único comando levanta o destruye el conjunto.</p>
+  </section>
+
+  <section>
+    <h2>Estructura de un archivo Compose</h2>
+    <p>El archivo <code>compose.yaml</code> (o <code>docker-compose.yml</code> en versiones antiguas) declara en su nivel superior tres bloques principales: <code>services</code>, <code>networks</code> y <code>volumes</code>. Cada servicio define la imagen o el contexto de construcción, las variables de entorno, los puertos publicados, las dependencias y las redes a las que se conecta.</p>
+    <pre><code>services:
+  api:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 5s
+    networks: [backend]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+    driver: bridge</code></pre>
+    <p>El servicio <code>api</code> se conecta a <code>db</code> usando el nombre del servicio como hostname (<code>db:5432</code>). Docker Compose crea una red interna y un DNS embebido que resuelve automáticamente los nombres de servicio. Esta es una de las grandes comodidades frente a la configuración manual con <code>--network</code>.</p>
+  </section>
+
+  <section>
+    <h2>Dependencias y salud</h2>
+    <p>La directiva <code>depends_on</code> controla el orden de arranque, pero por defecto solo espera a que el contenedor destino esté creado, no a que su proceso esté listo. Para una espera real es necesario combinar <code>depends_on</code> con <code>condition: service_healthy</code> y un <code>healthcheck</code> definido en el servicio destino. Sin este matiz, la API suele intentar conectarse a la base de datos antes de que acepte conexiones, produciendo fallos intermitentes que confunden a los equipos.</p>
+  </section>
+
+  <section>
+    <h2>Flujo de trabajo habitual</h2>
+    <p>Los comandos básicos son:</p>
+    <ul>
+      <li><code>docker compose up</code>: construye si es necesario y levanta todos los servicios en primer plano.</li>
+      <li><code>docker compose up -d</code>: lo mismo, en segundo plano.</li>
+      <li><code>docker compose down</code>: detiene y elimina contenedores y redes; añadir <code>-v</code> elimina también los volúmenes.</li>
+      <li><code>docker compose logs -f api</code>: sigue los logs de un servicio concreto.</li>
+      <li><code>docker compose exec api sh</code>: abre un shell en un servicio activo.</li>
+      <li><code>docker compose build</code>: reconstruye imágenes sin levantar contenedores.</li>
+    </ul>
+    <p>La idea de "un comando para todo el entorno" es especialmente valiosa en <em>onboarding</em>: un nuevo miembro del equipo clona el repositorio y ejecuta <code>docker compose up</code> para tener la pila completa funcionando sin instalar manualmente lenguajes, bases de datos ni dependencias globales.</p>
+  </section>
+
+  <section>
+    <h2>Perfiles y sobrescrituras</h2>
+    <p>Compose admite <code>profiles</code> para agrupar servicios opcionales. Por ejemplo, las herramientas de observabilidad o las tareas de migración pueden activarse solo con <code>docker compose --profile tools up</code>, evitando cargar servicios innecesarios en el flujo diario. También es posible superponer archivos: <code>docker compose -f compose.yaml -f compose.override.yaml up</code> permite que el archivo base defina el entorno común y el override ajuste configuraciones específicas (puertos, variables, <em>bind mounts</em> para hot reload) sin duplicar todo el contenido.</p>
+    <p>La convención es que <code>compose.yaml</code> sea el archivo canónico, y que las variantes se nombren <code>compose.override.yaml</code>, <code>compose.prod.yaml</code> o similares. Esto mantiene el archivo base legible y reutilizable.</p>
+  </section>
+
+  <section>
+    <h2>Compose no es un orquestador de producción</h2>
+    <p>Docker Compose está diseñado para entornos de un único host, principalmente desarrollo local, integración continua y despliegues pequeños. No proporciona alta disponibilidad, escalado automático, reinicio ante fallos de nodo ni actualizaciones progresivas entre múltiples máquinas. Para producción distribuida, la categoría estándar es Kubernetes u otros orquestadores (Nomad, ECS, Docker Swarm en escenarios legacy).</p>
+    <p>Sin embargo, Compose es útil como especificación precisa de las dependencias entre servicios, y puede servir de referencia al migrar a Kubernetes: cada servicio se traduce con relativa facilidad a un Deployment y un Service, y los volúmenes nombrados a PersistentVolumeClaims.</p>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Compose pertenece a la categoría <em>DevOps e infraestructura</em> y se apoya en los fundamentos de <a href="D062_docker_contenedores.html">Docker y contenedores</a>. Su uso natural en desarrollo se articula con las topologías <a href="../06_arquitectura/D045_arquitectura_frontend_backend.html">frontend/backend</a>: Compose permite levantar localmente el frontend, el backend y la base de datos con sus redes internas, imitando la arquitectura de producción a pequeña escala. La construcción de las imágenes que Compose orquesta se automatiza en pipelines de <a href="D064_cicd.html">CI/CD</a>, y las imágenes deben construirse con las prácticas de <a href="D067_multi_stage_builds_imagenes_ligeras.html">multi-stage builds</a> para mantenerlas ligeras.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>DevOps e infraestructura</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

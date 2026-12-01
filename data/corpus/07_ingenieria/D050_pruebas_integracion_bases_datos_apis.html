@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pruebas de integración en APIs y bases de datos reales</title>
+  <meta name="description" content="Detalla cómo verificar endpoints HTTP completos, serialización JSON, consultas SQL reales y transacciones mediante bases de datos efímeras y Testcontainers. No cubre pruebas visuales de navegador. Requiere conocer APIs REST, SQL y testing básico. Enlaza con Docker y servidores backend.">
+  <meta name="keywords" content="pruebas-integracion, testcontainers, apis, sql, supertest">
+  <meta name="doc-id" content="D050">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="pruebas_integracion_bases_datos_apis">
+</head>
+<body>
+  <article data-doc-id="D050" data-category-id="C07" data-slug="pruebas_integracion_bases_datos_apis">
+    <header>
+      <h1>Pruebas de integración en APIs y bases de datos reales</h1>
+      <p>Verificación de contratos HTTP, consultas SQL reales, aislamiento de estado entre pruebas y uso de bases de datos efímeras con Testcontainers.</p>
+    </header>
+
+    <section>
+      <h2>¿Por qué las pruebas unitarias no bastan?</h2>
+      <p>Es perfectamente posible que todas las <a href="D049_pruebas_unitarias_dobles_mocks_stubs.html">pruebas unitarias</a> pasen en verde y, sin embargo, la aplicación falle al desplegarse porque una consulta SQL tiene un error de sintaxis, una migración olvidó una restricción <code>UNIQUE</code>, un middleware de autenticación bloquea una ruta pública o la serialización JSON devuelve fechas en formato inesperado.</p>
+      <p>Ubicadas en el nivel central de la <a href="D048_piramide_pruebas_estrategia_calidad.html">pirámide de pruebas</a>, las <strong>pruebas de integración</strong> ejercitan conjuntamente los controladores HTTP de los <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">servidores backend</a>, las capas de validación y las operaciones reales contra <a href="../04_bases_datos/D027_bases_datos_relacionales_modelo_sql.html">bases de datos</a>.</p>
+    </section>
+
+    <section>
+      <h2>Bases de datos efímeras y Testcontainers</h2>
+      <p>Sustituir PostgreSQL o MySQL por un motor distinto en memoria durante las pruebas (como SQLite) suele ocultar diferencias críticas en dialectos SQL, tipos de datos (como <code>JSONB</code> o arreglos), bloqueos y restricciones referenciales. La práctica recomendada moderna consiste en ejecutar exactamente el mismo motor de base de datos que en producción utilizando contenedores desechables mediante <a href="../09_devops/D062_docker_contenedores_virtualizacion_ligera.html">Docker</a> y bibliotecas como <strong>Testcontainers</strong>.</p>
+      <p>Testcontainers levanta programáticamente un contenedor limpio al iniciar la suite de pruebas, ejecuta las migraciones del esquema, permite correr todas las verificaciones HTTP/SQL contra ese entorno real y destruye el contenedor automáticamente al finalizar.</p>
+      <pre><code>// Ejemplo conceptual de prueba de integración HTTP + Base de datos real
+describe('POST /api/v1/ordenes', () =&gt; {
+  beforeEach(async () =&gt; {
+    await db.query('TRUNCATE TABLE ordenes, clientes RESTART IDENTITY CASCADE');
+  });
+
+  test('crea la orden en base de datos y retorna 201 Created con Location', async () =&gt; {
+    const cliente = await crearClientePrueba({ correo: 'ana@ejemplo.com' });
+
+    const respuesta = await request(app)
+      .post('/api/v1/ordenes')
+      .set('Authorization', `Bearer ${cliente.token}`)
+      .send({ items: [{ sku: 'MON-27', cantidad: 2 }] });
+
+    expect(respuesta.status).toBe(201);
+    expect(respuesta.headers.location).toMatch(/^\/api\/v1\/ordenes\/\d+$/);
+    expect(respuesta.body.estado).toBe('PENDIENTE');
+  });
+});</code></pre>
+    </section>
+
+    <section>
+      <h2>Estrategias de aislamiento de estado entre pruebas</h2>
+      <p>Para que las pruebas de integración sean deterministas y no se contaminen mutuamente con registros residuales, existen tres técnicas habituales de limpieza entre casos:</p>
+      <ul>
+        <li><strong>Truncado rápido de tablas (<code>TRUNCATE ... RESTART IDENTITY CASCADE</code>):</strong> Limpia todas las tablas antes o después de cada prueba manteniendo la estructura del esquema intacta.</li>
+        <li><strong>Envoltura en transacción con <code>ROLLBACK</code>:</strong> Cada prueba inicia una transacción explícita y la revierte al terminar, ofreciendo altísima velocidad cuando el código bajo prueba no gestiona múltiples conexiones paralelas.</li>
+        <li><strong>Datos únicos por prueba:</strong> Generar identificadores y correos aleatorios únicos por caso de prueba cuando se ejecutan múltiples pruebas concurrentes sobre la misma instancia.</li>
+      </ul>
+    </section>
+  </article>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OWASP y vulnerabilidades</title>
+  <meta name="description" content="Panorama introductorio de la seguridad web y del OWASP Top 10: categorías de riesgo, principios de defensa en profundidad y mapa de temas de la categoría.">
+  <meta name="keywords" content="owasp, seguridad web, vulnerabilidades, top 10, defensa en profundidad, superficie de ataque">
+  <meta name="document-id" content="D055">
+  <meta name="category-id" content="C08">
+</head>
+<body>
+<article id="D055">
+  <header>
+    <h1>OWASP y vulnerabilidades</h1>
+    <p>Documento guía de la categoría <em>Seguridad web</em>. Introduce el marco OWASP y organiza los temas especializados de la categoría.</p>
+  </header>
+
+  <section>
+    <h2>Por qué la seguridad no es una capa adicional</h2>
+    <p>Toda aplicación expuesta a Internet presenta una <strong>superficie de ataque</strong>: el conjunto de puntos donde un actor malicioso puede intentar introducir datos, leer información o manipular el comportamiento del sistema. Formularios, cabeceras HTTP, cookies, parámetros de URL, APIs, archivos subidos, dependencias de terceros y configuraciones del servidor forman parte de esa superficie.</p>
+    <p>La seguridad no se resuelve añadiendo un módulo al final del desarrollo. Cada decisión de diseño —dónde se autentica una petición, cómo se construyen las consultas SQL, qué se serializa al cliente, cómo se gestionan los secretos— tiene consecuencias de seguridad. Este documento sirve de puerta de entrada a la categoría y presenta el marco de referencia que estructura los temas especializados: <a href="D056_autenticacion_autorizacion.html">autenticación y autorización</a>, <a href="D057_sql_injection_xss.html">SQL Injection y XSS</a>, <a href="D058_cors_csrf_seguridad_navegador.html">CORS, CSRF y seguridad del navegador</a>, <a href="D059_criptografia_https_gestion_secretos.html">criptografía, HTTPS y gestión de secretos</a>, así como dos riesgos concretos: <a href="D060_ssrf_riesgos_listas_permitidas.html">SSRF</a> y <a href="D061_configuracion_seguridad_incorrecta.html">configuración de seguridad incorrecta</a>.</p>
+  </section>
+
+  <section>
+    <h2>Qué es OWASP y qué aporta el Top 10</h2>
+    <p>OWASP (Open Worldwide Application Security Project) es una fundación sin ánimo de lucro que publica recursos abiertos sobre seguridad de aplicaciones. Su documento más difundido es el <strong>OWASP Top 10</strong>, una recopilación periódica de las categorías de riesgo más relevantes detectadas en aplicaciones web reales. No es una norma certificable ni una checklist exhaustiva: es un consenso comunitario basado en datos de industria y en la experiencia de profesionales.</p>
+    <p>El Top 10 vigente en el momento de redacción de este corpus agrupa los riesgos en categorías amplias, entre las que figuran el control de acceso roto, los fallos criptográficos, la inyección, el diseño inseguro, la configuración incorrecta, el uso de componentes vulnerables u obsoletos, los fallos de identificación y autenticación, los fallos de integridad de software y datos, los fallos de registro y monitorización, y el SSRF. Cada categoría agrupa múltiples vulnerabilidades concretas con causas y mitigaciones distintas.</p>
+    <p>Para un proyecto de recuperación de información como este corpus, el Top 10 resulta útil como taxonomía de consultas: un usuario puede buscar "prevención de inyección SQL" o "cómo evitar CSRF", y el sistema debe recuperar documentos diferenciados por tema, no un artículo genérico de seguridad.</p>
+  </section>
+
+  <section>
+    <h2>Familias de vulnerabilidades y su naturaleza</h2>
+    <p>Las vulnerabilidades web no son homogéneas. Atendiendo a su causa raíz, pueden agruparse en varias familias:</p>
+    <ul>
+      <li><strong>Inyección</strong>: el atacante consigue que datos no confiables se interpreten como código o comandos. SQL Injection y XSS son los ejemplos canónicos; también existen inyección de comandos del sistema operativo, LDAP, XPath y plantillas.</li>
+      <li><strong>Control de acceso defectuoso</strong>: el sistema no verifica adecuadamente que un usuario pueda realizar una acción sobre un recurso. Incluye IDOR (referencia directa insegura a objetos) y escalada de privilegios horizontal o vertical.</li>
+      <li><strong>Fallos criptográficos</strong>: uso de algoritmos obsoletos, longitudes de clave insuficientes, transmisión sin TLS, generación incorrecta de aleatoriedad o gestión descuidada de secretos.</li>
+      <li><strong>Configuración insegura</strong>: credenciales por defecto, puertos y servicios innecesarios expuestos, mensajes de error verbosos, permisos excesivos en sistemas de archivos o en la nube.</li>
+      <li><strong>Falsificación de peticiones</strong>: el navegador de la víctima envía solicitudes no intencionadas (CSRF) o el servidor es inducido a realizar peticiones a recursos internos (SSRF).</li>
+      <li><strong>Problemas de integridad y cadena de suministro</strong>: dependencias comprometidas, ausencia de firma de artefactos, actualizaciones sin verificación.</li>
+    </ul>
+    <p>Comprender la familia ayuda a elegir la mitigación: la inyección se combate con parametrización y codificación de salida; el control de acceso, con verificaciones centralizadas en el servidor; la configuración insegura, con procesos de <em>hardening</em> y revisión sistemática.</p>
+  </section>
+
+  <section>
+    <h2>Defensa en profundidad</h2>
+    <p>Ningún control individual es suficiente. La práctica recomendada es la <strong>defensa en profundidad</strong>: varias capas independientes que, si una falla, no dejan al sistema completamente expuesto. Algunas capas habituales son la validación de entrada en el borde, la parametrización de consultas en la capa de persistencia, la codificación de salida en la capa de presentación, el principio de mínimo privilegio en cuentas de servicio, TLS extremo a extremo, cabeceras de seguridad del navegador, registro de eventos y monitorización con alertas.</p>
+    <p>Dos principios complementan la defensa en profundidad. El <em>principio de mínimo privilegio</em> establece que cada componente debe operar con los permisos estrictamente necesarios: un servicio que solo lee una tabla no necesita permisos de escritura; un proceso que sirve HTML no necesita acceso a la red interna. El <em>principio de fallo seguro</em> indica que ante una condición inesperada el sistema debe denegar el acceso por defecto, no concederlo.</p>
+    <p>La seguridad del servidor donde reside la lógica de negocio se apoya en las decisiones arquitectónicas descritas en <a href="../03_backend/D019_arquitectura_servidores_logica_negocio.html">los fundamentos de servidores backend y estructuración de la lógica de negocio</a>, porque es en esa capa donde se aplican controles como la autorización por recurso y la validación de entrada.</p>
+  </section>
+
+  <section>
+    <h2>Cómo navegar esta categoría</h2>
+    <p>Los cuatro documentos que siguen profundizan en las áreas de mayor impacto:</p>
+    <ol>
+      <li><a href="D056_autenticacion_autorizacion.html">Autenticación y autorización</a>: cómo verificar identidad y decidir qué puede hacer cada usuario.</li>
+      <li><a href="D057_sql_injection_xss.html">SQL Injection y XSS</a>: dos inyecciones clásicas, con ejemplos y mitigaciones concretas.</li>
+      <li><a href="D058_cors_csrf_seguridad_navegador.html">CORS, CSRF y seguridad del navegador</a>: el modelo de origen y los controles del lado del cliente.</li>
+      <li><a href="D059_criptografia_https_gestion_secretos.html">Criptografía, HTTPS y gestión de secretos</a>: transporte seguro y manejo de credenciales.</li>
+    </ol>
+    <p>Complementan esta visión dos riesgos específicos que merecen documento propio: el <a href="D060_ssrf_riesgos_listas_permitidas.html">SSRF y las listas permitidas en servidor</a>, y la <a href="D061_configuracion_seguridad_incorrecta.html">configuración de seguridad incorrecta</a>. Cada uno de ellos aborda un vector concreto que aparece con frecuencia en auditorías reales.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Seguridad web</em> del corpus de Recuperación de Información. Los enlaces internos siguen el mapa de <code>links.json</code>.</p>
+  </footer>
+</article>
+</body>
+</html>

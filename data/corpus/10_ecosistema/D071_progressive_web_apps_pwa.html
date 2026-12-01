@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progressive Web Apps (PWA)</title>
+  <meta name="description" content="Progressive Web Apps: qué son, cómo los service workers habilitan funcionamiento offline y caché avanzada, requisitos de instalabilidad y limitaciones frente a apps nativas.">
+  <meta name="keywords" content="pwa, progressive web app, service worker, manifest, offline, cache, installability, notificaciones">
+  <meta name="document-id" content="D071">
+  <meta name="category-id" content="C10">
+</head>
+<body>
+<article id="D071">
+  <header>
+    <h1>Progressive Web Apps (PWA)</h1>
+    <p>Documento especializado dentro de la categoría <em>Ecosistema web y tendencias</em>. Explica cómo la web adquiere características de aplicación instalable.</p>
+  </header>
+
+  <section>
+    <h2>Qué es una PWA</h2>
+    <p>Una <strong>Progressive Web App</strong> es una aplicación web que cumple ciertos requisitos técnicos y ofrece una experiencia comparable a la de una aplicación nativa: se puede instalar en la pantalla de inicio, funciona parcial o totalmente sin conexión, recibe notificaciones push y se actualiza automáticamente sin pasar por una tienda de aplicaciones. No es una tecnología ni un framework: es un conjunto de capacidades combinadas.</p>
+    <p>El término lo acuñó Google en 2015, pero los estándares subyacentes —service workers, manifest, HTTPS— son especificaciones abiertas del W3C y el WHATWG. Cualquier navegador moderno los implementa; el grado de soporte varía y es parte del trabajo de un desarrollo profesional.</p>
+  </section>
+
+  <section>
+    <h2>Service workers: la pieza central</h2>
+    <p>Un <strong>service worker</strong> es un script que el navegador ejecuta en segundo plano, en un hilo separado de la página, y que actúa como proxy de red programable. Intercepta las peticiones que la aplicación realiza y decide cómo responder: desde la red, desde una caché local, desde una combinación de ambas o con una respuesta generada. Al no tener acceso al DOM, no puede manipular la interfaz; su única responsabilidad es gestionar el tráfico entre la aplicación y el exterior.</p>
+    <p>El ciclo de vida del service worker incluye tres eventos principales:</p>
+    <ul>
+      <li><strong>install</strong>: se ejecuta la primera vez que el navegador registra el script. Es el momento de precachear los recursos esenciales.</li>
+      <li><strong>activate</strong>: se dispara cuando el nuevo service worker sustituye a uno anterior. Se usa para limpiar cachés obsoletas.</li>
+      <li><strong>fetch</strong>: intercepta cada petición y decide la estrategia de respuesta.</li>
+    </ul>
+    <pre><code>// service-worker.js — estrategia cache-first para estáticos
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open("v1").then((cache) =>
+      cache.addAll(["/", "/app.css", "/app.js", "/offline.html"])
+    )
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  event.respondWith(
+    caches.match(event.request).then((cached) =>
+      cached || fetch(event.request).catch(() => caches.match("/offline.html"))
+    )
+  );
+});</code></pre>
+    <p>Este ejemplo es intencionadamente mínimo. En producción, las estrategias deben diferenciar entre recursos estáticos versionados, HTML, APIs y contenido dinámico. Una estrategia <em>cache-first</em> indiscriminada en una API devolvería datos obsoletos de forma indefinida.</p>
+  </section>
+
+  <section>
+    <h2>Estrategias de caché</h2>
+    <ul>
+      <li><strong>Cache-first</strong>: intenta la caché primero. Adecuada para recursos con versión fija (CSS, JS, imágenes con hash en el nombre).</li>
+      <li><strong>Network-first</strong>: intenta la red y cae a caché si falla. Apropiada para contenido que debe estar actualizado (HTML, respuestas de API).</li>
+      <li><strong>Stale-while-revalidate</strong>: sirve la caché inmediatamente y actualiza en segundo plano para la siguiente visita. Equilibra rapidez y frescura.</li>
+      <li><strong>Network-only</strong>: nunca cachea. Correcta para operaciones que no deben ser offline (pagos, autenticación).</li>
+      <li><strong>Cache-only</strong>: sirve siempre desde caché. Solo tiene sentido para recursos precacheados que no cambian.</li>
+    </ul>
+    <p>La estrategia se elige por recurso, no globalmente. Una aplicación bien diseñada combina varias dentro del mismo service worker.</p>
+  </section>
+
+  <section>
+    <h2>Manifest e instalabilidad</h2>
+    <p>El <strong>Web App Manifest</strong> es un archivo JSON enlazado desde el HTML que declara metadatos de la aplicación: nombre corto y completo, iconos en varios tamaños, color de tema, modo de visualización (<code>standalone</code>, <code>fullscreen</code>, <code>minimal-ui</code>) y URL de inicio. Cuando el navegador considera que la web cumple los criterios, ofrece al usuario la posibilidad de instalarla. Una vez instalada, se abre en una ventana propia, sin barra de direcciones, y aparece en el lanzador del sistema operativo.</p>
+    <p>Los criterios de instalabilidad varían por navegador, pero en líneas generales exigen: HTTPS, un service worker registrado que controle la página principal, y un manifest con iconos de 192 y 512 píxeles. El diálogo de instalación es una decisión del usuario, no un comportamiento automático.</p>
+  </section>
+
+  <section>
+    <h2>Notificaciones push</h2>
+    <p>La <strong>Push API</strong> permite a un servidor enviar mensajes al service worker de un usuario incluso con la aplicación cerrada. El flujo implica que el navegador registre el service worker en un servidor push (según el proveedor del sistema operativo), obtenga un endpoint único y lo comunique al backend, que luego puede enviar notificaciones a ese endpoint. La <strong>Notification API</strong> muestra el mensaje al usuario.</p>
+    <p>El usuario debe otorgar permiso explícito para recibir notificaciones; los navegadores modernos penalizan los diálogos intrusivos y exigen una interacción previa. El uso responsable —notificaciones relevantes, no promocionales— es un requisito para que la funcionalidad no erosione la confianza.</p>
+  </section>
+
+  <section>
+    <h2>Limitaciones reales</h2>
+    <ul>
+      <li><strong>Soporte irregular</strong>: Safari implementa las PWA con diferencias históricas frente a Chrome. Las notificaciones push en iOS llegaron con retraso y con limitaciones.</li>
+      <li><strong>Acceso limitado al hardware</strong>: aunque mejora, no todas las capacidades de una app nativa están disponibles (sensores específicos, integraciones profundas con el sistema, tareas en segundo plano complejas).</li>
+      <li><strong>Almacenamiento sujeto a cuotas</strong>: los navegadores limitan el espacio de caché y pueden purgarlo ante presión de almacenamiento. Las PWA no deben depender de persistencia ilimitada.</li>
+      <li><strong>Ciclo de vida del service worker</strong>: el navegador puede detenerlo en cualquier momento; no debe mantener estado crítico en memoria entre eventos.</li>
+      <li><strong>Ausencia de tiendas de aplicaciones</strong>: si bien simplifica la distribución, también limita la visibilidad en ecosistemas donde el usuario busca en App Store o Play Store.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Las PWA amplían la experiencia móvil descrita en <a href="../01_fundamentos/D007_web_movil_diseno_adaptativo.html">El impacto de la web móvil y la transición al diseño adaptativo</a>: la instalabilidad y el funcionamiento offline son las extensiones naturales del diseño mobile-first. La seguridad del service worker se apoya en el modelo de origen y HTTPS descrito en <a href="../08_seguridad/D058_cors_csrf_seguridad_navegador.html">CORS, CSRF y seguridad del navegador</a>: sin TLS, el registro del service worker se rechaza. El documento guía de la categoría es <a href="D069_ecosistema_web_tendencias.html">Ecosistema web y tendencias</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Ecosistema web y tendencias</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>

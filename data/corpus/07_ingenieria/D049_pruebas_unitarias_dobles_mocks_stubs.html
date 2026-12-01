@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pruebas unitarias y uso disciplinado de dobles de prueba (Mocks, Stubs y Spies)</title>
+  <meta name="description" content="Explica cómo aislar unidades de lógica de negocio mediante dobles de prueba (dummies, stubs, spies, mocks y fakes) y por qué el exceso de mocks acopla las pruebas a la implementación. No enseña una única librería de aserciones. Requiere conocer funciones, promesas y SOLID. Enlaza con inyección de dependencias y TDD.">
+  <meta name="keywords" content="pruebas-unitarias, mocks, stubs, spies, aislamiento">
+  <meta name="doc-id" content="D049">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="pruebas_unitarias_dobles_mocks_stubs">
+</head>
+<body>
+  <article data-doc-id="D049" data-category-id="C07" data-slug="pruebas_unitarias_dobles_mocks_stubs">
+    <header>
+      <h1>Pruebas unitarias y uso disciplinado de dobles de prueba (Mocks, Stubs y Spies)</h1>
+      <p>Aislamiento determinista de unidades de software, taxonomía de Test Doubles (Dummy, Stub, Spy, Mock, Fake) y prevención del acoplamiento estructural en pruebas.</p>
+    </header>
+
+    <section>
+      <h2>Características de una buena prueba unitaria</h2>
+      <p>Dentro de la base de la <a href="D048_piramide_pruebas_estrategia_calidad.html">pirámide de pruebas</a>, una prueba unitaria verifica el comportamiento observable de una unidad acotada —una función, una clase de dominio o un componente visual aislado— de forma determinista y ultrarrápida. Para resultar confiables, las pruebas unitarias deben ser <strong>aisladas</strong> (el orden de ejecución no altera el resultado), <strong>repetibles</strong> (no dependen del reloj del sistema, números aleatorios sin semilla ni servicios externos en Internet) y <strong>auto-verificables</strong>.</p>
+      <p>Cuando el código sigue los <a href="../06_arquitectura/D042_principios_solid_diseno_orientado_objetos.html">principios SOLID</a> y recibe sus colaboradores mediante Inyección de Dependencias, resulta sencillo sustituir dependencias lentas o no deterministas por <strong>dobles de prueba (Test Doubles)</strong>.</p>
+    </section>
+
+    <section>
+      <h2>Taxonomía de dobles de prueba según Gerard Meszaros</h2>
+      <p>Aunque coloquialmente suele llamarse "mock" a cualquier sustituto, existen cinco variantes con propósitos bien diferenciados:</p>
+      <ul>
+        <li><strong>Dummy:</strong> Objeto vacío que se pasa únicamente para satisfacer la firma de un parámetro obligatorio pero que nunca llega a utilizarse en la ruta ejecutada.</li>
+        <li><strong>Stub:</strong> Proporciona respuestas predefinidas ("enlatadas") ante llamadas específicas durante la prueba (por ejemplo, simular que un repositorio devuelve una lista vacía o lanza un error de tiempo de espera).</li>
+        <li><strong>Spy (Espía):</strong> Envuelve una implementación real o stub registrando información sobre cómo fue invocado (número de llamadas, argumentos recibidos) para verificarlo posteriormente sin alterar su funcionamiento.</li>
+        <li><strong>Mock:</strong> Objeto programado de antemano con expectativas estrictas de interacción; la prueba falla si el mock no recibe exactamente las llamadas esperadas en el orden o con los parámetros configurados.</li>
+        <li><strong>Fake:</strong> Implementación funcional simplificada pero operativa adecuada únicamente para pruebas (por ejemplo, un <code>RepositorioUsuariosEnMemoria</code> respaldado por un <code>Map</code> en lugar de PostgreSQL).</li>
+      </ul>
+      <pre><code>// Ejemplo usando un Stub para controlar el resultado de una pasarela externa
+test('rechaza la suscripción cuando el proveedor de pagos reporta fondos insuficientes', async () =&gt; {
+  const pasarelaStub = {
+    cobrar: async () =&gt; ({ aprobado: false, motivo: 'FONDOS_INSUFICIENTES' })
+  };
+  const servicio = new ServicioSuscripciones(pasarelaStub);
+
+  await expect(servicio.activarPlan('usr_10', 'PRO')).rejects.toThrow('FONDOS_INSUFICIENTES');
+});</code></pre>
+    </section>
+
+    <section>
+      <h2>El peligro del sobre-mocking y las pruebas frágiles</h2>
+      <p>Abusar de los mocks para simular cada clase interna del propio dominio acopla las pruebas a los <strong>detalles de implementación</strong> en lugar de verificar el comportamiento público. Si cada método privado o colaborador interno está mockeado, cualquier refactorización saludable que reorganice clases sin cambiar el resultado final romperá decenas de pruebas unitarias, generando una falsa alarma de regresión.</p>
+      <p>Como regla práctica: utiliza <strong>Fakes</strong> o implementaciones reales para objetos ligeros del propio dominio, y reserva los <strong>Stubs y Spies</strong> exclusivamente para las fronteras externas del sistema (reloj, generadores aleatorios, red, correo electrónico o bases de datos).</p>
+    </section>
+  </article>
+</body>
+</html>

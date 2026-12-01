@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linters, formateadores y análisis estático de código en equipos web</title>
+  <meta name="description" content="Explica la diferencia entre formateo automático (Prettier, Black), linting de reglas y antipatrones (ESLint, Ruff) y verificación estática de tipos, integrados mediante hooks pre-commit. No cubre configuración exhaustiva de plugins. Requiere nociones de flujo Git. Enlaza con TypeScript y CI/CD.">
+  <meta name="keywords" content="linter, eslint, prettier, analisis-estatico, calidad-codigo">
+  <meta name="doc-id" content="D053">
+  <meta name="doc-category-id" content="C07">
+  <meta name="doc-category" content="Testing y calidad">
+  <meta name="doc-slug" content="linters_formateadores_analisis_estatico">
+</head>
+<body>
+  <article data-doc-id="D053" data-category-id="C07" data-slug="linters_formateadores_analisis_estatico">
+    <header>
+      <h1>Linters, formateadores y análisis estático de código en equipos web</h1>
+      <p>Primera línea de defensa preventiva en la calidad de software: separación entre formateo automático, reglas de linting, verificación de tipos y automatización en Git y CI.</p>
+    </header>
+
+    <section>
+      <h2>Detección de defectos antes de ejecutar el programa</h2>
+      <p>Dentro de una <a href="D048_piramide_pruebas_estrategia_calidad.html">estrategia integral de calidad de software</a>, el ciclo de retroalimentación más rápido ocurre incluso antes de ejecutar las pruebas unitarias: el <strong>análisis estático</strong> inspecciona el código fuente sin ejecutarlo para detectar errores sintácticos, variables sin usar, promesas sin gestionar, inconsistencias de tipos y desviaciones de estilo en cuestión de milisegundos dentro del propio editor.</p>
+    </section>
+
+    <section>
+      <h2>Diferencia entre Formateadores, Linters y Verificadores de Tipos</h2>
+      <p>Aunque suelen configurarse juntos, cada herramienta cumple una función técnica distinta y complementaria:</p>
+      <ul>
+        <li><strong>Formateadores automáticos (ej. Prettier, Black, gofmt):</strong> Se encargan exclusivamente de la presentación visual del código: indentación, longitud máxima de línea, comillas, puntos y coma y saltos de línea. Al aplicar un estilo determinista al guardar cada archivo, eliminan por completo las discusiones triviales sobre estética en las revisiones de código (<em>Pull Requests</em>).</li>
+        <li><strong>Linters (ej. ESLint, Biome, Ruff en Python):</strong> Analizan el árbol de sintaxis abstracta (AST) en busca de errores lógicos probables, antipatrones, problemas de accesibilidad o riesgos de seguridad (por ejemplo, comparar con <code>==</code> en lugar de <code>===</code>, olvidar dependencias en <code>useEffect</code> o dejar variables inalcanzables).</li>
+        <li><strong>Verificadores estáticos de tipos (ej. <code>tsc</code> con <a href="../10_ecosistema/D069_typescript_tipado_estatico_ecosistema_web.html">TypeScript</a>, <code>mypy</code>/<code>Pyright</code> en Python):</strong> Comprueban la coherencia contractual entre estructuras de datos, firmas de funciones y valores opcionales a través de todo el proyecto antes de compilar o desplegar.</li>
+      </ul>
+      <pre><code>// Ejemplo de configuración de reglas preventivas en ESLint (Flat Config)
+export default [
+  {
+    files: ['src/**/*.js'],
+    rules: {
+      'no-unused-vars': 'error',
+      'eqeqeq': ['error', 'always'],
+      'no-console': ['warn', { allow: ['warn', 'error'] }]
+    }
+  }
+];</code></pre>
+    </section>
+
+    <section>
+      <h2>Automatización en hooks locales y tuberías de CI</h2>
+      <p>Confiar en que cada integrante recuerde ejecutar manualmente el linter antes de subir cambios suele fallar bajo presión de entrega. Para garantizar consistencia absoluta en el repositorio:</p>
+      <ol>
+        <li><strong>Hooks locales de Git (Husky + lint-staged):</strong> Ejecutan el formateador y el linter únicamente sobre los archivos modificados en el área de preparación (<em>staging</em>) durante el evento <code>pre-commit</code>, manteniendo el proceso instantáneo.</li>
+        <li><strong>Puerta de calidad en Integración Continua (CI):</strong> El servidor de CI ejecuta la verificación completa (<code>lint</code>, <code>typecheck</code> y pruebas) sobre todo el repositorio como requisito obligatorio antes de permitir fusionar cualquier rama hacia <code>main</code>.</li>
+      </ol>
+    </section>
+  </article>
+</body>
+</html>

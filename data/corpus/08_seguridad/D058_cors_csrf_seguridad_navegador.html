@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CORS, CSRF y seguridad del navegador</title>
+  <meta name="description" content="Modelo de origen del navegador, mecanismo CORS, ataques CSRF y controles del lado del cliente: cookies, cabeceras y Content Security Policy.">
+  <meta name="keywords" content="cors, csrf, same-origin policy, cookies, samesite, preflight, cabeceras de seguridad">
+  <meta name="document-id" content="D058">
+  <meta name="category-id" content="C08">
+</head>
+<body>
+<article id="D058">
+  <header>
+    <h1>CORS, CSRF y seguridad del navegador</h1>
+    <p>Documento especializado dentro de la categoría <em>Seguridad web</em>. Explica el modelo de origen, el papel de CORS y los controles frente a CSRF.</p>
+  </header>
+
+  <section>
+    <h2>El modelo de origen: la frontera del navegador</h2>
+    <p>Un <strong>origen</strong> web queda definido por la terna (esquema, host, puerto). <code>https://app.example.com</code> y <code>https://api.example.com</code> son orígenes distintos aunque compartan dominio registrable; también lo son <code>http://localhost:3000</code> y <code>http://localhost:5173</code>. El navegador aplica la <strong>Same-Origin Policy</strong> (SOP): el JavaScript servido desde un origen no puede leer respuestas de otro origen, ni acceder a su DOM o almacenamiento. Es una frontera fundamental: sin ella, cualquier página abierta podría leer el correo del usuario en otra pestaña.</p>
+    <p>La SOP no impide <em>enviar</em> peticiones a otros orígenes; impide <em>leer</em> la respuesta. Esto es relevante para entender CSRF, que aprovecha precisamente esa asimetría.</p>
+  </section>
+
+  <section>
+    <h2>CORS: relajación controlada del modelo</h2>
+    <p>Cuando una aplicación frontend en <code>https://app.example.com</code> necesita consumir una API en <code>https://api.example.com</code>, la SOP bloquea la lectura de respuestas. <strong>CORS</strong> (Cross-Origin Resource Sharing) permite al servidor de la API declarar explícitamente qué orígenes pueden leer sus respuestas.</p>
+    <p>El mecanismo básico es un intercambio de cabeceras. Para peticiones "simples" (GET, POST con <code>Content-Type</code> limitado), el navegador envía la petición con la cabecera <code>Origin</code> y verifica que la respuesta incluya la cabecera <code>Access-Control-Allow-Origin</code> con el origen de la página o con <code>*</code>. Para peticiones que requieren cabeceras personalizadas o métodos como PUT o DELETE, el navegador lanza primero una petición <code>OPTIONS</code> de <strong>preflight</strong>, y solo si el servidor autoriza el método y las cabeceras procede con la petición real.</p>
+    <pre><code>HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: GET, POST, PUT
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Credentials: true
+Vary: Origin</code></pre>
+    <p>Cuando la petición incluye cookies (credenciales), el servidor no puede usar <code>Access-Control-Allow-Origin: *</code>; debe reflejar un origen concreto y añadir <code>Access-Control-Allow-Credentials: true</code>. El navegador solo entregará la respuesta a la página si ambas condiciones se cumplen. Configurar CORS mal —por ejemplo, reflejando cualquier origen recibido sin validación— equivale a eliminar la SOP.</p>
+  </section>
+
+  <section>
+    <h2>CSRF: cuando el navegador actúa sin permiso</h2>
+    <p>Un ataque de <strong>Cross-Site Request Forgery</strong> se aprovecha de que el navegador adjunta automáticamente cookies de sesión a cualquier petición dirigida al origen correspondiente, independientemente de qué página la origine. Si un usuario autenticado en <code>banco.example.com</code> visita una página maliciosa que contiene:</p>
+    <pre><code>&lt;form action="https://banco.example.com/transferir" method="POST"&gt;
+  &lt;input type="hidden" name="destino" value="atacante"&gt;
+  &lt;input type="hidden" name="monto" value="1000"&gt;
+&lt;/form&gt;
+&lt;script&gt;document.forms[0].submit();&lt;/script&gt;</code></pre>
+    <p>el navegador enviará la petición con la cookie de sesión del usuario al banco, y el servidor, si no distingue el origen, ejecutará la transferencia. La SOP no lo impide porque la petición sí se envía; lo que el atacante no puede hacer es leer la respuesta.</p>
+
+    <h3>Defensas frente a CSRF</h3>
+    <ul>
+      <li><strong>Cookies SameSite</strong>: marcar las cookies de sesión como <code>SameSite=Lax</code> (por defecto en navegadores modernos) o <code>Strict</code> impide que se envíen en peticiones cross-site no top-level. Es una defensa de base sólida, aunque no cubre todos los escenarios.</li>
+      <li><strong>Tokens anti-CSRF</strong>: el servidor emite un token impredecible asociado a la sesión, lo incluye en formularios y lo valida en cada petición de modificación. El atacante no puede leer el token por la SOP.</li>
+      <li><strong>Verificación de cabeceras</strong>: comprobar <code>Origin</code> y <code>Referer</code> en el servidor para peticiones que modifican estado. Si el origen no es el esperado, rechazar.</li>
+      <li><strong>Cabeceras personalizadas</strong>: exigir una cabecera como <code>X-Requested-With</code> que el navegador no añade automáticamente en peticiones de formulario clásicas; las peticiones cross-site con cabeceras personalizadas disparan preflight y CORS las puede bloquear.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Otras cabeceras de seguridad del navegador</h2>
+    <p>El servidor puede endurecer el comportamiento del navegador con cabeceras HTTP:</p>
+    <ul>
+      <li><code>Content-Security-Policy</code>: restringe orígenes de scripts, estilos, imágenes y conexiones, mitigando XSS.</li>
+      <li><code>Strict-Transport-Security</code> (HSTS): obliga a futuras conexiones por HTTPS durante un periodo.</li>
+      <li><code>X-Content-Type-Options: nosniff</code>: impide la interpretación de tipos MIME por heurística.</li>
+      <li><code>X-Frame-Options: DENY</code> o <code>frame-ancestors</code> en CSP: evita el clickjacking embebiendo la página en un iframe.</li>
+      <li><code>Referrer-Policy</code>: controla qué información de la URL de origen se envía como referer.</li>
+      <li><code>Permissions-Policy</code>: restringe el acceso a APIs sensibles del navegador (cámara, geolocalización).</li>
+    </ul>
+    <p>Estas cabeceras son controles de profundidad: no reemplazan la validación en servidor, pero reducen la superficie explotable en caso de fallo.</p>
+  </section>
+
+  <section>
+    <h2>Relación con otros temas del corpus</h2>
+    <p>Este documento complementa el <a href="D055_owasp_vulnerabilidades.html">panorama de OWASP y vulnerabilidades</a> y se apoya en el documento sobre <a href="D057_sql_injection_xss.html">SQL Injection y XSS</a>, puesto que CSP es una defensa en profundidad frente a XSS. La configuración segura de CORS y de cabeceras forma parte de las prácticas de <a href="D061_configuracion_seguridad_incorrecta.html">endurecimiento frente a configuraciones incorrectas</a>.</p>
+  </section>
+
+  <footer>
+    <p>Documento de la categoría <em>Seguridad web</em> del corpus de Recuperación de Información.</p>
+  </footer>
+</article>
+</body>
+</html>
